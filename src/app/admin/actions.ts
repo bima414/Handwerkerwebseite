@@ -103,3 +103,11 @@ export async function updateTicket(formData: FormData) {
   await logSystemActivity({ businessId: data?.business_id, actorId: admin.id, actorType: "admin", action: "admin.ticket_updated", entityType: "support_ticket", entityId: id, metadata: { status } });
   revalidatePath("/admin/support");
 }
+
+export async function closeContactRequest(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.parse(formData.get("id"));
+  await createServiceClient().from("contact_requests").update({ status: "done" }).eq("id", id);
+  await logSystemActivity({ actorId: admin.id, actorType: "admin", action: "admin.contact_done", entityType: "contact_request", entityId: id });
+  revalidatePath("/admin/support");
+}

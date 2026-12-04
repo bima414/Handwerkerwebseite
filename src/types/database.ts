@@ -149,6 +149,20 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"contact_requests": {
+                  Row: {
+                    "company": string,"consent_given_at": string,"created_at": string,"email": string,"id": string,"message": string,"name": string,"phone": string | null,"status": string,"topic": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "company"?: string,"consent_given_at": string,"created_at"?: string,"email": string,"id"?: string,"message": string,"name": string,"phone"?: string | null,"status"?: string,"topic"?: string
+                  }
+                  Update: {
+                    "company"?: string,"consent_given_at"?: string,"created_at"?: string,"email"?: string,"id"?: string,"message"?: string,"name"?: string,"phone"?: string | null,"status"?: string,"topic"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"conversations": {
                   Row: {
                     "access_token_hash": string | null,"business_id": string,"channel": string,"consent_given_at": string | null,"created_at": string,"customer_id": string | null,"id": string,"last_message_at": string,"status": string,"taken_over_by": string | null

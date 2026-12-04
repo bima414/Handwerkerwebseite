@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { NativeSelect } from "@/components/ui/select";
 import { formatDateTime } from "@/lib/format";
-import { updateTicket } from "../actions";
+import { closeContactRequest, updateTicket } from "../actions";
 
 export const metadata = { title: "Support" };
 
@@ -16,7 +16,10 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
   const { alle } = await searchParams;
   let q = createServiceClient().from("support_tickets").select("*, business:businesses(id, name)").order("created_at", { ascending: false }).limit(100);
   if (!alle) q = q.in("status", ["open", "in_progress"]);
-  const { data: tickets } = await q;
+  const [{ data: tickets }, { data: contacts }] = await Promise.all([
+    q,
+    createServiceClient().from("contact_requests").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(100),
+  ]);
   return (
     <>
       <div className="mb-6 flex items-end justify-between">
@@ -25,6 +28,34 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
           {alle ? "Nur offene" : "Alle anzeigen"}
         </a>
       </div>
+      <h2 className="mb-3 text-lg font-semibold">Kontaktanfragen (Website)</h2>
+      <div className="mb-10 space-y-3">
+        {(contacts ?? []).length === 0 && <p className="text-sm text-muted-foreground">Keine offenen Kontaktanfragen.</p>}
+        {(contacts ?? []).map((c) => (
+          <Card key={c.id}>
+            <CardContent className="flex flex-col gap-3 pt-6 sm:flex-row sm:justify-between">
+              <div className="min-w-0">
+                <p className="font-medium">
+                  {c.name}
+                  {c.company && ` · ${c.company}`} <span className="text-xs font-normal text-muted-foreground">({c.topic})</span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {c.email}
+                  {c.phone && ` · ${c.phone}`} · {formatDateTime(c.created_at)}
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm">{c.message}</p>
+              </div>
+              <form action={closeContactRequest}>
+                <input type="hidden" name="id" value={c.id} />
+                <Button type="submit" size="sm" variant="outline">
+                  Erledigt
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <h2 className="mb-3 text-lg font-semibold">Tickets von Betrieben</h2>
       <div className="space-y-4">
         {(tickets ?? []).length === 0 && <p className="text-sm text-muted-foreground">Keine Tickets.</p>}
         {(tickets ?? []).map((t) => (
