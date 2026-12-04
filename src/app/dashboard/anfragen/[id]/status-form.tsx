@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
 import { updateLead } from "../actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -20,8 +21,9 @@ export function LeadStatusForm({
   members: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateLead, {});
+  const keep = useKeepFormValues(state);
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={id} />
       <Field label="Status" htmlFor="status">
         <NativeSelect id="status" name="status" defaultValue={status}>

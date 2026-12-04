@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useEffect, useRef } from "react";
 import { Send } from "lucide-react";
 import { sendStaffMessage } from "../actions";
@@ -13,8 +14,9 @@ export function ReplyForm({ id, aiActive }: { id: string; aiActive: boolean }) {
   useEffect(() => {
     if (state.ok) ref.current?.reset();
   }, [state]);
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-2">
+    <form {...keep} action={action} className="grid gap-2">
       <input type="hidden" name="id" value={id} />
       <Textarea name="content" placeholder="Antwort an den Kunden …" rows={3} maxLength={4000} aria-label="Antwort" />
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}

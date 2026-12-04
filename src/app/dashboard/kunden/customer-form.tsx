@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
 import { saveCustomer } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -12,9 +13,10 @@ type Customer = { id?: string; name?: string; email?: string | null; phone?: str
 
 export function CustomerForm({ customer }: { customer?: Customer }) {
   const [state, action] = useActionState<FormState, FormData>(saveCustomer, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       {customer?.id && <input type="hidden" name="id" value={customer.id} />}
       <Field label="Name" htmlFor="name" error={e.name}>
         <Input id="name" name="name" defaultValue={customer?.name ?? ""} />

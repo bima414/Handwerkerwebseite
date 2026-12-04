@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useState } from "react";
 import { changePassword, updateOpeningHours, updatePrivacy, updateProfile } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -24,9 +25,10 @@ type Profile = {
 
 export function ProfileForm({ profile, disabled }: { profile: Profile; disabled: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(updateProfile, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <fieldset disabled={disabled} className="grid gap-4 sm:grid-cols-2">
         <Field label="Firmenname" htmlFor="name" error={e.name}>
           <Input id="name" name="name" defaultValue={profile.name} />
@@ -70,9 +72,10 @@ export function ProfileForm({ profile, disabled }: { profile: Profile; disabled:
 
 export function OpeningHoursForm({ initial }: { initial: OpeningHours }) {
   const [state, action] = useActionState<FormState, FormData>(updateOpeningHours, {});
+  const keep = useKeepFormValues(state);
   const [hours, setHours] = useState(initial);
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <input type="hidden" name="opening_hours" value={JSON.stringify(hours)} />
       <OpeningHoursEditor value={hours} onChange={setHours} />
       <FormMessage state={state} />
@@ -83,9 +86,10 @@ export function OpeningHoursForm({ initial }: { initial: OpeningHours }) {
 
 export function PrivacyForm({ retention, policyUrl }: { retention: number; policyUrl: string | null }) {
   const [state, action] = useActionState<FormState, FormData>(updatePrivacy, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <Field
         label="Chatverläufe löschen nach (Tagen)"
         htmlFor="data_retention_days"
@@ -105,9 +109,10 @@ export function PrivacyForm({ retention, policyUrl }: { retention: number; polic
 
 export function PasswordForm() {
   const [state, action] = useActionState<FormState, FormData>(changePassword, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-2">
+    <form {...keep} action={action} className="grid gap-4 sm:grid-cols-2">
       <Field label="Neues Passwort" htmlFor="password" error={e.password} hint="Mindestens 10 Zeichen, Buchstaben und Ziffern.">
         <Input id="password" name="password" type="password" autoComplete="new-password" />
       </Field>

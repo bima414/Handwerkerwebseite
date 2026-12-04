@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useState } from "react";
 import { Star } from "lucide-react";
 import { submitFeedback } from "./actions";
@@ -11,10 +12,11 @@ import { cn } from "@/lib/utils";
 
 export function FeedbackForm({ token }: { token: string }) {
   const [state, action] = useActionState<FormState, FormData>(submitFeedback, {});
+  const keep = useKeepFormValues(state);
   const [rating, setRating] = useState(0);
   if (state.ok) return <FormMessage state={state} />;
   return (
-    <form action={action} className="grid gap-5">
+    <form {...keep} action={action} className="grid gap-5">
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="rating" value={rating} />
       <fieldset>

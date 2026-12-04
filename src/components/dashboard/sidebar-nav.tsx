@@ -61,8 +61,6 @@ export function SidebarNav(props: Props) {
 
 export function MobileNav(props: Props) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
-  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {

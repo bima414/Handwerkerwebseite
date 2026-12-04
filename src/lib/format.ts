@@ -61,3 +61,8 @@ export const CONVERSATION_STATUS = {
   human_takeover: { label: "Von Team übernommen", variant: "warning" },
   closed: { label: "Geschlossen", variant: "outline" },
 } as const;
+
+/** ISO-Zeitpunkt vor n Tagen (für Zeitraumfilter in Abfragen). */
+export function daysAgoIso(days: number, now = new Date()) {
+  return new Date(now.getTime() - days * 86_400_000).toISOString();
+}

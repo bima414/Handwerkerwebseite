@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
 import { unsuspendBusiness } from "../../actions";
 import { SubscriptionForm, SuspendForm } from "../../forms";
@@ -17,7 +17,7 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = createServiceClient();
-  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const since30 = daysAgoIso(30);
   const [{ data: b }, { data: sub }, { data: plans }, leads, convs, customers, { data: ai }, { data: activity }, { data: members }] = await Promise.all([
     db.from("businesses").select("*").eq("id", id).maybeSingle(),
     db.from("subscriptions").select("*").eq("business_id", id).maybeSingle(),

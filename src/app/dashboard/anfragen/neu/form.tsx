@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
 import { createLead } from "../actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -11,9 +12,10 @@ import type { FormState } from "@/lib/validation/common";
 
 export function NewLeadForm() {
   const [state, action] = useActionState<FormState, FormData>(createLead, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <FormMessage state={state} />
       <Field label="Name des Kunden" htmlFor="customer_name" error={e.customer_name}>
         <Input id="customer_name" name="customer_name" />

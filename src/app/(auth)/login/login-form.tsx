@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
 import { login } from "../actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -9,8 +10,9 @@ import type { FormState } from "@/lib/validation/common";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action] = useActionState<FormState, FormData>(login, {});
+  const keep = useKeepFormValues(state);
   return (
-    <form action={action} className="grid gap-4" noValidate>
+    <form {...keep} action={action} className="grid gap-4" noValidate>
       <input type="hidden" name="next" value={next ?? ""} />
       <FormMessage state={state} />
       <Field label="E-Mail-Adresse" htmlFor="email" error={state.fieldErrors?.email}>

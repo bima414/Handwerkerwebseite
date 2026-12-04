@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import Link from "next/link";
 import { useActionState } from "react";
 import { register } from "../actions";
@@ -12,9 +13,10 @@ import { INDUSTRIES, type FormState } from "@/lib/validation/common";
 
 export function RegisterForm() {
   const [state, action] = useActionState<FormState, FormData>(register, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-5" noValidate>
+    <form {...keep} action={action} className="grid gap-5" noValidate>
       <FormMessage state={state} />
       {/* Honeypot – für Menschen unsichtbar */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">

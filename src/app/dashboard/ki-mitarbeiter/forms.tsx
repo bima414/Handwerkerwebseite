@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Check, Copy, Pencil, Send } from "lucide-react";
 import { saveDocument, saveService, testAssistant, updateAssistant, updateWidget, type TestChatState } from "./actions";
@@ -24,9 +25,10 @@ type Settings = {
 
 export function AssistantForm({ settings, advanced }: { settings: Settings; advanced: boolean }) {
   const [state, action] = useActionState<FormState, FormData>(updateAssistant, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Name des Assistenten" htmlFor="assistant_name" error={e.assistant_name} hint={advanced ? undefined : "Anpassbar ab Tarif Pro"}>
           <Input id="assistant_name" name="assistant_name" defaultValue={settings.assistant_name} disabled={!advanced} />
@@ -69,8 +71,9 @@ export function ServiceForm({ service, onDone }: { service?: Service; onDone?: (
       onDone?.();
     }
   }, [state, service, onDone]);
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-3 rounded-lg border bg-muted/40 p-3">
+    <form {...keep} action={action} className="grid gap-3 rounded-lg border bg-muted/40 p-3">
       {service?.id && <input type="hidden" name="id" value={service.id} />}
       <div className="grid gap-3 sm:grid-cols-[1fr_14rem_8rem]">
         <Field label="Leistung" htmlFor={`name-${service?.id ?? "new"}`} error={e.name}>
@@ -131,8 +134,9 @@ export function DocumentForm({ doc, onDone }: { doc?: { id: string; kind: string
     }
   }, [state, doc, onDone]);
   const key = doc?.id ?? "new";
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-3 rounded-lg border bg-muted/40 p-3">
+    <form {...keep} action={action} className="grid gap-3 rounded-lg border bg-muted/40 p-3">
       {doc && <input type="hidden" name="id" value={doc.id} />}
       <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
         <Field label="Art" htmlFor={`kind-${key}`}>
@@ -207,10 +211,11 @@ export function WidgetForm({
   values: { brand_color: string; logo_url: string | null; privacy_policy_url: string | null; widget_allowed_origins: string[]; widget_enabled: boolean };
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateWidget, {});
+  const keep = useKeepFormValues(state);
   const [color, setColor] = useState(values.brand_color);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-4">
+    <form {...keep} action={action} className="grid gap-4">
       <label className="flex items-center gap-2 text-sm font-medium">
         <input type="checkbox" name="widget_enabled" defaultChecked={values.widget_enabled} className="size-4" /> Chatwidget aktiv
       </label>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import Link from "next/link";
 import { useActionState } from "react";
 import { submitContact } from "./actions";
@@ -12,12 +13,13 @@ import type { FormState } from "@/lib/validation/common";
 
 export function ContactForm({ topic }: { topic?: string }) {
   const [state, action] = useActionState<FormState, FormData>(submitContact, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   if (state.ok) {
     return <p className="rounded-xl bg-success-soft p-6 text-success">{state.message}</p>;
   }
   return (
-    <form action={action} className="relative grid gap-4">
+    <form {...keep} action={action} className="relative grid gap-4">
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
         <label>
           Fax <input type="text" name="company_fax" tabIndex={-1} autoComplete="off" />

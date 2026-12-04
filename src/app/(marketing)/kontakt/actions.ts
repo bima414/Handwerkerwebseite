@@ -24,7 +24,8 @@ export async function submitContact(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const ip = hashIp(clientIp(await headers()));
   if (!(await rateLimit(`contact:${ip}`, 5, 3600))) return { error: "Zu viele Anfragen. Bitte versuchen Sie es später erneut." };
-  const { consent: _consent, ...data } = parsed.data;
+  const { name, company, email, phone, topic, message } = parsed.data;
+  const data = { name, company, email, phone, topic, message };
   const { error } = await createServiceClient()
     .from("contact_requests")
     .insert({ ...data, phone: data.phone ?? null, consent_given_at: new Date().toISOString() });

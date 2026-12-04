@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
 import { overrideSubscription, savePlan, suspendBusiness } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -11,8 +12,9 @@ import type { FormState } from "@/lib/validation/common";
 
 export function SuspendForm({ id }: { id: string }) {
   const [state, action] = useActionState<FormState, FormData>(suspendBusiness, {});
+  const keep = useKeepFormValues(state);
   return (
-    <form action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       <input type="hidden" name="id" value={id} />
       <Field label="Grund (für den Betrieb sichtbar)" htmlFor="reason" error={state.fieldErrors?.reason}>
         <Input id="reason" name="reason" placeholder="z. B. Verstoß gegen AGB, offene Zahlung" />
@@ -27,8 +29,9 @@ export function SuspendForm({ id }: { id: string }) {
 
 export function SubscriptionForm({ id, plans, current }: { id: string; plans: { id: string; name: string }[]; current: { plan_id: string; status: string; trial_ends_at: string | null } }) {
   const [state, action] = useActionState<FormState, FormData>(overrideSubscription, {});
+  const keep = useKeepFormValues(state);
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+    <form {...keep} action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
       <input type="hidden" name="id" value={id} />
       <Field label="Tarif" htmlFor="plan_id">
         <NativeSelect id="plan_id" name="plan_id" defaultValue={current.plan_id}>
@@ -65,9 +68,10 @@ type Plan = { id: string; name: string; description: string; price_cents: number
 
 export function PlanForm({ plan }: { plan?: Plan }) {
   const [state, action] = useActionState<FormState, FormData>(savePlan, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       <div className="grid gap-3 sm:grid-cols-4">
         <Field label="ID" htmlFor={`id-${plan?.id ?? "new"}`} error={e.id}>
           <Input id={`id-${plan?.id ?? "new"}`} name="id" defaultValue={plan?.id} readOnly={Boolean(plan)} placeholder="z. B. pro" />

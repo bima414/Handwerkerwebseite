@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useEffect, useRef } from "react";
 import { addTimeOff, createAppointment, updateRules } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -22,8 +23,9 @@ export function AppointmentForm({ lead, defaultDuration }: { lead?: { id: string
   const [state, action] = useActionState<FormState, FormData>(createAppointment, {});
   const ref = useResetOnSuccess(state);
   const e = state.fieldErrors ?? {};
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       {lead && <input type="hidden" name="lead_id" value={lead.id} />}
       <Field label="Titel" htmlFor="title" error={e.title}>
         <Input id="title" name="title" defaultValue={lead?.title ?? ""} />
@@ -57,8 +59,9 @@ export function TimeOffForm() {
   const [state, action] = useActionState<FormState, FormData>(addTimeOff, {});
   const ref = useResetOnSuccess(state);
   const e = state.fieldErrors ?? {};
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Von" htmlFor="from" error={e.from}>
           <Input id="from" name="from" type="date" />
@@ -82,9 +85,10 @@ export function RulesForm({
   values: { default_appointment_minutes: number; buffer_minutes: number; min_notice_hours: number; booking_horizon_days: number; holiday_state: string; appointment_auto_confirm: boolean };
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateRules, {});
+  const keep = useKeepFormValues(state);
   const e = state.fieldErrors ?? {};
   return (
-    <form action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       <div className="grid grid-cols-2 gap-3">
         <Field label="Standarddauer (Min.)" htmlFor="default_appointment_minutes" error={e.default_appointment_minutes}>
           <Input id="default_appointment_minutes" name="default_appointment_minutes" type="number" min={15} step={15} defaultValue={values.default_appointment_minutes} />

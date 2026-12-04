@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/dal";
 import { createServiceClient } from "@/lib/supabase/service";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatEuro, formatDateTime } from "@/lib/format";
+import { formatEuro, formatDateTime, daysAgoIso } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
 
 export const metadata = { title: "Übersicht" };
@@ -22,8 +22,8 @@ function Stat({ label, value, hint }: { label: string; value: string | number; h
 export default async function AdminHome() {
   await requireAdmin();
   const db = createServiceClient();
-  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
-  const since24 = new Date(Date.now() - 86400_000).toISOString();
+  const since30 = daysAgoIso(30);
+  const since24 = daysAgoIso(1);
   const [businesses, subs, ai, errors, tickets, leads30, recentErrors] = await Promise.all([
     db.from("businesses").select("status"),
     db.from("subscriptions").select("status, plan:plans(price_cents)"),

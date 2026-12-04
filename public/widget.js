@@ -35,18 +35,18 @@
         state.token = s.token;
         state.contactDone = !!s.contactDone;
       }
-    } catch (e) {}
+    } catch { /* Speicher nicht verfügbar (z. B. privater Modus) */ }
   }
   function saveSession() {
     try {
       window.localStorage.setItem(STORE_KEY, JSON.stringify({ conversation: state.conversation, token: state.token, ts: Date.now(), contactDone: state.contactDone }));
-    } catch (e) {}
+    } catch { /* Speicher nicht verfügbar (z. B. privater Modus) */ }
   }
   function clearSession() {
     state.conversation = null;
     state.token = null;
     state.contactDone = false;
-    try { window.localStorage.removeItem(STORE_KEY); } catch (e) {}
+    try { window.localStorage.removeItem(STORE_KEY); } catch { /* Speicher nicht verfügbar (z. B. privater Modus) */ }
   }
 
   function request(method, path, body) {
@@ -126,7 +126,7 @@
   var head = el("div", { class: "head" }, [el("div", { class: "t" }, [headName, headSub]), closeBtn]);
   var body = el("div", { class: "body", "aria-live": "polite" });
   var input = el("input", { type: "text", placeholder: "Ihre Nachricht …", "aria-label": "Nachricht", maxlength: "2000" });
-  var sendBtn = el("button", { class: "btn", type: "button", text: "Senden" });
+  var sendBtn = el("button", { class: "btn", type: "submit", text: "Senden" });
   var foot = el("form", { class: "foot" }, [input, sendBtn]);
   var brand = el("div", { class: "brand", text: "Digitaler Assistent · bereitgestellt von HandwerkAI" });
   panel.appendChild(head);
@@ -347,7 +347,7 @@
     if (state.poll) { clearInterval(state.poll); state.poll = null; }
   }
 
-  launcher.addEventListener("click", function () { state.open ? closePanel() : openPanel(); });
+  launcher.addEventListener("click", function () { if (state.open) closePanel(); else openPanel(); });
   closeBtn.addEventListener("click", closePanel);
   foot.addEventListener("submit", send);
   panel.addEventListener("keydown", function (e) { if (e.key === "Escape") closePanel(); });

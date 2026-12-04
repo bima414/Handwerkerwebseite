@@ -1,5 +1,6 @@
 "use client";
 
+import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useEffect, useRef } from "react";
 import { createSupportTicket } from "@/lib/support/actions";
 import { Field, FormMessage } from "@/components/forms/field";
@@ -15,8 +16,9 @@ export function SupportForm() {
     if (state.ok) ref.current?.reset();
   }, [state]);
   const e = state.fieldErrors ?? {};
+  const keep = useKeepFormValues(state, ref);
   return (
-    <form ref={ref} action={action} className="grid gap-3">
+    <form {...keep} action={action} className="grid gap-3">
       <Field label="Betreff" htmlFor="subject" error={e.subject}>
         <Input id="subject" name="subject" />
       </Field>
