@@ -10,7 +10,8 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Designsystem (Farben, Typografie, Basis-Komponenten) | ✅ |
 | Datenbankschema (alle Kerntabellen, Indizes, zusammengesetzte FKs) | ✅ |
 | Row Level Security + Mandantentrennungstests | ✅ |
-| Authentifizierung (Registrierung, Login, Logout, Sitzungserneuerung) | ✅ |
+| Authentifizierung (Registrierung, Login, Logout, Sitzungserneuerung, Passwort vergessen) | ✅ |
+| Testabdeckung: Unit, DB/RLS, API (Vitest) und E2E Desktop + Mobil (Playwright) | ✅ |
 
 ## Phase 2 – MVP
 
@@ -25,6 +26,8 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Wissensbasis & Leistungen | ✅ |
 | KI-Assistent mit Guardrails und menschlicher Übergabe | ✅ |
 | Chatwidget (Einbettungscode, Einwilligung, Rate Limit) | ✅ |
+| Nachrichten: Mitlesen, Übernahme durch Mitarbeiter, Rückgabe an KI | ✅ |
+| Einstellungen: Betriebsdaten, Arbeitszeiten, Datenschutz/Löschfrist, Datenexport (JSON), Passwort, Support | ✅ |
 
 ## Phase 3 – Automatisierung
 
@@ -44,20 +47,23 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Tarifmodell & Feature-Gating (Server + RLS) | ✅ |
 | Stripe Checkout, Kundenportal (Tarifwechsel, Kündigung, Rechnungen) | 🟡 implementiert, aktiv sobald Stripe-Schlüssel hinterlegt |
-| Stripe-Webhooks (signiert, idempotent) | ✅ |
-| Tarifverwaltung im Admin-Bereich | ✅ |
+| Stripe-Webhooks (signiert, idempotent, Zuordnungsschutz) | ✅ getestet mit lokal signierten Ereignissen |
+| Admin-Bereich: Betriebe, Sperren, Abo-Anpassung, Nutzung, KI-Nutzung, Fehler, Support, Tarife | ✅ |
+| Stripe-Produkte/Preise anlegen und Live-Test des Checkouts | ⬜ **Freigabe nötig** (Stripe-Konto) |
 
 ## Phase 5 – Erweiterung
 
 | Punkt | Status |
 | --- | --- |
-| Angebote: Datenmodell inkl. Positionen, Freigabepflicht | 🟡 Entwürfe anlegen/freigeben; PDF & Nummernkreis offen |
-| Rechnungen: Datenmodell, Freigabepflicht | 🟡 Datenmodell; Erstellung aus Angeboten, GoBD/E-Rechnung (XRechnung/ZUGFeRD) offen – fachliche Prüfung nötig |
+| Angebote: Entwürfe mit Positionen, Freigabe (DB-erzwungen), Nummernkreis, Druck/PDF über Browser | 🟡 umgesetzt; KI-Entwurf aus Anfrage, PDF-Datei & E-Mail-Versand offen |
+| Rechnungen: Entwürfe, Übernahme aus Angeboten, Freigabe, Storno statt Löschung | 🟡 umgesetzt als Arbeitshilfe; GoBD/E-Rechnung (XRechnung/ZUGFeRD) offen – fachliche Prüfung nötig |
 | WhatsApp Business Platform | ⬜ Meta-Business-Konto + Zugangsdaten nötig |
 | KI-Telefonassistent | ⬜ Telefonie-Anbieter nötig |
 | Weitere Branchen (SHK, Maler, Tischler …) | 🟡 Branchenfeld vorhanden; Branchentexte/Vorlagen offen |
 | Mitarbeiter einladen (mehrere Nutzer je Betrieb) | ⬜ Datenmodell vorhanden |
 | MFA (TOTP) für Plattform-Admins erzwingen | ⬜ |
+| Kontolöschung im Self-Service (derzeit per Supportticket) | ⬜ |
+| Vollständige Content-Security-Policy mit Nonces (derzeit Clickjacking-Schutz) | ⬜ |
 
 ## Vor dem produktiven Livegang (Checkliste)
 

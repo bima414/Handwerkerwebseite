@@ -11,7 +11,7 @@
     "test": "vitest run tests/unit",
     "test:db": "vitest run tests/db tests/api",
     "test:e2e": "playwright test --trace off",
-    "test:all": "npm run typecheck && npm run lint && npm test && npm run test:db && npm run test:e2e",
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run test:db && npm run build && npm run test:e2e",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > src/types/database.ts"
