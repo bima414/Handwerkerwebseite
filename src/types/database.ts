@@ -301,14 +301,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"due_date": string | null,"id": string,"net_total_cents": number,"number": string | null,"offer_id": string | null,"service_date": string | null,"status": string,"updated_at": string,"vat_rate": number
+                    "approved_at": string | null,"approved_by": string | null,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"due_date": string | null,"id": string,"net_total_cents": number,"notes": string,"number": string | null,"offer_id": string | null,"service_date": string | null,"status": string,"title": string,"updated_at": string,"vat_rate": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"updated_at"?: string,"vat_rate"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"updated_at"?: string,"vat_rate"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
                   }
                   Relationships: [
                     {
