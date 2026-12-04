@@ -90,7 +90,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
           </div>
         }
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           {!past && requested > 0 && (
             <p className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">

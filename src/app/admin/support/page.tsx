@@ -60,7 +60,7 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
         {(tickets ?? []).length === 0 && <p className="text-sm text-muted-foreground">Keine Tickets.</p>}
         {(tickets ?? []).map((t) => (
           <Card key={t.id}>
-            <CardContent className="grid gap-3 pt-6 lg:grid-cols-[1fr_320px]">
+            <CardContent className="grid grid-cols-1 gap-3 pt-6 lg:grid-cols-[minmax(0,1fr)_320px]">
               <div>
                 <p className="font-medium">{t.subject}</p>
                 <p className="text-xs text-muted-foreground">
