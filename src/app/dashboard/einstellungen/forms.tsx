@@ -90,7 +90,7 @@ export function PrivacyForm({ retention, policyUrl }: { retention: number; polic
         label="Chatverläufe löschen nach (Tagen)"
         htmlFor="data_retention_days"
         error={e.data_retention_days}
-        hint="Abgeschlossene Website-Chats ohne Anfrage werden danach automatisch gelöscht."
+        hint="Chatverläufe ohne neue Nachricht werden danach automatisch gelöscht. Daraus entstandene Anfragen und Kunden bleiben erhalten."
       >
         <Input id="data_retention_days" name="data_retention_days" type="number" min={30} max={3650} defaultValue={retention} />
       </Field>

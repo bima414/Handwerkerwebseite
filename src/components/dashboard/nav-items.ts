@@ -10,8 +10,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/termine", label: "Termine", icon: "calendar", feature: "appointments" },
   { href: "/dashboard/nachrichten", label: "Nachrichten", icon: "messages" },
   { href: "/dashboard/feedback", label: "Feedback", icon: "star", feature: "feedback" },
-  { href: "/dashboard/angebote", label: "Angebote", icon: "file" },
-  { href: "/dashboard/rechnungen", label: "Rechnungen", icon: "receipt" },
+  { href: "/dashboard/angebote", label: "Angebote", icon: "file", feature: "offers" },
+  { href: "/dashboard/rechnungen", label: "Rechnungen", icon: "receipt", feature: "invoices" },
   { href: "/dashboard/einstellungen", label: "Einstellungen", icon: "settings" },
   { href: "/dashboard/abonnement", label: "Abonnement", icon: "card" },
 ];

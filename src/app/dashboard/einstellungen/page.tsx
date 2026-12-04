@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
+import { SupportForm } from "@/components/support/support-form";
 import { OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "./forms";
 
 export const metadata: Metadata = { title: "Einstellungen" };
@@ -18,13 +19,15 @@ export default async function EinstellungenPage() {
   const ctx = await requireBusiness();
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const supabase = await createClient();
-  const [{ data: settings }, { data: members }, { data: activity }] = await Promise.all([
+  const [{ data: settings }, { data: members }, { data: activity }, { data: tickets }] = await Promise.all([
     supabase.from("business_settings").select("opening_hours, data_retention_days, privacy_policy_url").eq("business_id", ctx.business.id).single(),
     supabase.from("business_members").select("role, created_at, user:users(id, full_name)").eq("business_id", ctx.business.id).order("created_at"),
     canManage
       ? supabase.from("activity_logs").select("id, action, actor_type, actor_id, created_at").eq("business_id", ctx.business.id).order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] as never[] }),
+    supabase.from("support_tickets").select("id, subject, status, admin_note, created_at").eq("business_id", ctx.business.id).order("created_at", { ascending: false }).limit(10),
   ]);
+  const TICKET_STATUS: Record<string, string> = { open: "Offen", in_progress: "In Bearbeitung", resolved: "Gelöst", closed: "Geschlossen" };
   const names = new Map((members ?? []).map((m) => [m.user?.id, m.user?.full_name]));
 
   return (
@@ -113,6 +116,28 @@ export default async function EinstellungenPage() {
           </CardHeader>
           <CardContent>
             <PasswordForm />
+          </CardContent>
+        </Card>
+
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Support</CardTitle>
+            <CardDescription>Fragen oder Probleme? Schreiben Sie dem HandwerkAI-Team.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 lg:grid-cols-2">
+            <SupportForm />
+            <ul className="divide-y text-sm">
+              {(tickets ?? []).length === 0 && <li className="py-2 text-muted-foreground">Noch keine Supportanfragen.</li>}
+              {(tickets ?? []).map((t) => (
+                <li key={t.id} className="py-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate">{t.subject}</span>
+                    <Badge variant="outline">{TICKET_STATUS[t.status] ?? t.status}</Badge>
+                  </div>
+                  {t.admin_note && <p className="mt-1 text-xs text-muted-foreground">Antwort: {t.admin_note}</p>}
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
 
