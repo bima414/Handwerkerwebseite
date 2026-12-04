@@ -21,6 +21,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {params.abgemeldet && <Alert variant="success">Sie wurden sicher abgemeldet.</Alert>}
         {params.fehler === "link" && <Alert variant="destructive">Der Bestätigungslink ist ungültig oder abgelaufen.</Alert>}
         <LoginForm next={params.next} />
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/passwort-vergessen" className="text-muted-foreground hover:text-foreground hover:underline">
+            Passwort vergessen?
+          </Link>
+        </p>
         <p className="text-center text-sm text-muted-foreground">
           Noch kein Konto?{" "}
           <Link href="/registrieren" className="font-medium text-primary hover:underline">
