@@ -1,0 +1,64 @@
+/**
+ * Tarif- und Feature-Logik (reine Funktionen, spiegelt private.has_feature in der Datenbank).
+ */
+export const FEATURES = {
+  ai_chat: "KI-Chat",
+  leads: "Kundenanfragen",
+  customers: "Kundenverwaltung",
+  dashboard: "Dashboard",
+  widget: "Website-Chatwidget",
+  appointments: "Terminassistent",
+  feedback: "Feedbackmanagement",
+  advanced_ai: "Erweiterte KI-Konfiguration",
+  offers: "Angebote",
+  invoices: "Rechnungen",
+  integrations: "Individuelle Integrationen",
+  priority_support: "Persönlicher Support",
+} as const;
+
+export type Feature = keyof typeof FEATURES;
+
+export type SubscriptionStatus =
+  | "trialing"
+  | "active"
+  | "past_due"
+  | "canceled"
+  | "incomplete"
+  | "incomplete_expired"
+  | "unpaid"
+  | "paused";
+
+export type SubscriptionLike = {
+  status: string;
+  trial_ends_at: string | null;
+  plan: { features: string[] } | null;
+};
+
+/** Darf das Abonnement aktuell genutzt werden? (past_due = Kulanzzeit bis Stripe final kündigt) */
+export function isSubscriptionUsable(sub: Pick<SubscriptionLike, "status" | "trial_ends_at"> | null, now = new Date()) {
+  if (!sub) return false;
+  if (sub.status === "active" || sub.status === "past_due") return true;
+  if (sub.status === "trialing") return !sub.trial_ends_at || new Date(sub.trial_ends_at) > now;
+  return false;
+}
+
+export function hasFeature(sub: SubscriptionLike | null, feature: Feature, now = new Date()) {
+  return isSubscriptionUsable(sub, now) && Boolean(sub?.plan?.features.includes(feature));
+}
+
+export function trialDaysLeft(sub: Pick<SubscriptionLike, "status" | "trial_ends_at"> | null, now = new Date()) {
+  if (!sub || sub.status !== "trialing" || !sub.trial_ends_at) return null;
+  const ms = new Date(sub.trial_ends_at).getTime() - now.getTime();
+  return Math.max(0, Math.ceil(ms / 86_400_000));
+}
+
+export const SUBSCRIPTION_STATUS_LABEL: Record<string, string> = {
+  trialing: "Testphase",
+  active: "Aktiv",
+  past_due: "Zahlung überfällig",
+  canceled: "Gekündigt",
+  incomplete: "Zahlung unvollständig",
+  incomplete_expired: "Abgelaufen",
+  unpaid: "Unbezahlt",
+  paused: "Pausiert",
+};

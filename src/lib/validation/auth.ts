@@ -1,0 +1,25 @@
+import { z } from "zod";
+import { emailSchema, INDUSTRIES, passwordSchema, phoneSchema, requiredText, urlSchema } from "./common";
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Bitte Passwort eingeben.").max(72),
+});
+
+export const registerSchema = z.object({
+  company_name: requiredText("Firmenname").min(2, "Mindestens 2 Zeichen."),
+  full_name: requiredText("Ansprechpartner"),
+  email: emailSchema,
+  password: passwordSchema,
+  phone: phoneSchema,
+  industry: z.enum(Object.keys(INDUSTRIES) as [keyof typeof INDUSTRIES, ...(keyof typeof INDUSTRIES)[]], {
+    message: "Bitte Branche wählen.",
+  }),
+  street: requiredText("Straße und Hausnummer"),
+  postal_code: z.string().trim().regex(/^[0-9]{5}$/, "Bitte eine fünfstellige Postleitzahl angeben."),
+  city: requiredText("Ort", 100),
+  website: urlSchema,
+  terms: z.literal("on", { message: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
+});
+
+export type RegisterInput = z.infer<typeof registerSchema>;

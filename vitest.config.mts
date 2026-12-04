@@ -3,7 +3,7 @@ import { loadEnv } from "vite";
 import path from "node:path";
 
 export default defineConfig(({ mode }) => ({
-  resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
   test: {
     env: loadEnv(mode, process.cwd(), ""),
     include: ["tests/unit/**/*.test.ts", "tests/db/**/*.test.ts", "tests/api/**/*.test.ts"],
