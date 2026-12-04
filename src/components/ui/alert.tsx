@@ -20,3 +20,13 @@ function Alert({ className, variant, ...props }: React.ComponentProps<"div"> & V
 }
 
 export { Alert };
+
+function AlertTitle({ className, ...props }: React.ComponentProps<"p">) {
+  return <p data-slot="alert-title" className={cn("font-medium", className)} {...props} />;
+}
+
+function AlertDescription({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="alert-description" className={cn("text-sm opacity-90", className)} {...props} />;
+}
+
+export { AlertTitle, AlertDescription };
