@@ -46,6 +46,19 @@ test("Registrierung → Onboarding → Dashboard", async ({ page }) => {
   await page.locator('input[name="terms"]').check();
   await page.getByRole("button", { name: "Kostenlos registrieren" }).click();
 
+  // Neue Betriebe warten auf die Freischaltung durch den Plattformbetreiber
+  await expect(page).toHaveURL(/\/freischaltung/);
+  await expect(page.getByText("Ihr Konto wird geprüft")).toBeVisible();
+  await page.goto("/dashboard/anfragen");
+  await expect(page).toHaveURL(/\/freischaltung/);
+  const admin = adminClient();
+  const { data: biz } = await admin.from("businesses").select("id, status").eq("email", email).single();
+  expect(biz!.status).toBe("pending");
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const { error: approveError } = await admin.rpc("approve_business", { p_business_id: biz!.id, p_admin: users.users.find((u) => u.email === email)!.id });
+  expect(approveError).toBeNull();
+
+  await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/onboarding/);
   await page.getByRole("button", { name: "Wallbox-Installation" }).click();
   await page.getByRole("button", { name: "Weiter" }).click();

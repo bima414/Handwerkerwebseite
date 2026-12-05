@@ -5,9 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
+import { BUSINESS_STATUS, formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
-import { unsuspendBusiness } from "../../actions";
+import { approveBusiness, unsuspendBusiness } from "../../actions";
 import { SubscriptionForm, SuspendForm } from "../../forms";
 
 export const metadata = { title: "Betrieb" };
@@ -39,7 +39,7 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
       </Link>
       <div className="mt-2 mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{b.name}</h1>
-        <Badge variant={b.status === "active" ? "success" : "danger"}>{b.status === "active" ? "Aktiv" : "Gesperrt"}</Badge>
+        <Badge variant={BUSINESS_STATUS[b.status].variant}>{BUSINESS_STATUS[b.status].label}</Badge>
       </div>
       <p className="mb-6 rounded-lg bg-info-soft px-4 py-2 text-xs text-navy-900">
         Datenschutz: Der Admin-Bereich zeigt nur Betriebs- und Nutzungsdaten, keine Chat- oder Kundeninhalte. Jede Änderung wird protokolliert.
@@ -106,6 +106,23 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             </CardContent>
           )}
         </Card>
+        {b.status === "pending" && (
+          <Card className="border-primary">
+            <CardHeader>
+              <CardTitle>Freischaltung</CardTitle>
+              <CardDescription>
+                Der Betrieb hat sich registriert und sieht bis zur Freischaltung nur einen Wartehinweis. Vorher prüfen: echter Betrieb,
+                Vertrag zur Auftragsverarbeitung abgeschlossen. Die Testphase (14 Tage) beginnt mit der Freischaltung.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form action={approveBusiness}>
+                <input type="hidden" name="id" value={b.id} />
+                <Button type="submit">Betrieb freischalten</Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>Sperrung</CardTitle>

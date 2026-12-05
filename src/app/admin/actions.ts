@@ -28,9 +28,20 @@ export async function suspendBusiness(_prev: FormState, formData: FormData): Pro
 export async function unsuspendBusiness(formData: FormData) {
   const admin = await requireAdmin();
   const id = uuid.parse(formData.get("id"));
-  await createServiceClient().from("businesses").update({ status: "active", suspended_reason: null }).eq("id", id);
+  await createServiceClient().from("businesses").update({ status: "active", suspended_reason: null }).eq("id", id).eq("status", "suspended");
   await logSystemActivity({ businessId: id, actorId: admin.id, actorType: "admin", action: "admin.business_unsuspended", entityType: "business", entityId: id });
   revalidatePath(`/admin/betriebe/${id}`);
+}
+
+/** Neuen Betrieb freischalten: erst danach Dashboard, Widget und Testphase. */
+export async function approveBusiness(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.parse(formData.get("id"));
+  const { error } = await createServiceClient().rpc("approve_business", { p_business_id: id, p_admin: admin.id });
+  if (error) throw new Error("Freischaltung fehlgeschlagen.");
+  revalidatePath(`/admin/betriebe/${id}`);
+  revalidatePath("/admin/betriebe");
+  revalidatePath("/admin");
 }
 
 const subscriptionOverride = z.object({

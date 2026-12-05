@@ -83,6 +83,14 @@ describe("Widget-Konfiguration", () => {
     await adminClient().from("businesses").update({ status: "active" }).eq("id", b.businessId);
   });
 
+  it("ist für noch nicht freigeschaltete Betriebe nicht verfügbar", async () => {
+    await adminClient().from("businesses").update({ status: "pending" }).eq("id", b.businessId);
+    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${b.publicId}`))).status).toBe(404);
+    const res = await conversationsRoute.POST(req("POST", "/api/widget/conversations", { body: { business: b.publicId, consent: true } }));
+    expect(res.status).toBe(404);
+    await adminClient().from("businesses").update({ status: "active" }).eq("id", b.businessId);
+  });
+
   it("respektiert die Origin-Allowlist", async () => {
     await adminClient().from("business_settings").update({ widget_allowed_origins: ["https://elektro-a.de"] }).eq("business_id", a.businessId);
     expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://evil.example" }))).status).toBe(403);

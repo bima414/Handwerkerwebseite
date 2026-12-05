@@ -4,7 +4,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { formatDate } from "@/lib/format";
+import { BUSINESS_STATUS, formatDate } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
 
 export const metadata = { title: "Betriebe" };
@@ -54,7 +54,7 @@ export default async function AdminBetriebe({ searchParams }: { searchParams: Pr
                 <td className="px-4 py-2 uppercase">{b.subscription?.plan_id ?? "–"}</td>
                 <td className="px-4 py-2">{b.subscription ? SUBSCRIPTION_STATUS_LABEL[b.subscription.status] ?? b.subscription.status : "–"}</td>
                 <td className="px-4 py-2">
-                  <Badge variant={b.status === "active" ? "success" : "danger"}>{b.status === "active" ? "Aktiv" : "Gesperrt"}</Badge>
+                  <Badge variant={BUSINESS_STATUS[b.status].variant}>{BUSINESS_STATUS[b.status].label}</Badge>
                 </td>
                 <td className="px-4 py-2">{formatDate(b.created_at)}</td>
               </tr>

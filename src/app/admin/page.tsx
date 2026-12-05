@@ -45,7 +45,7 @@ export default async function AdminHome() {
     <>
       <h1 className="mb-6 text-2xl font-semibold">Plattform-Übersicht</h1>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Betriebe" value={biz.length} hint={`${biz.filter((b) => b.status === "suspended").length} gesperrt`} />
+        <Stat label="Betriebe" value={biz.length} hint={`${biz.filter((b) => b.status === "pending").length} warten auf Freischaltung · ${biz.filter((b) => b.status === "suspended").length} gesperrt`} />
         <Stat label="Monatl. wiederk. Umsatz (netto)" value={formatEuro(mrr)} hint="aktive + überfällige Abos; Premium individuell nicht enthalten" />
         <Stat label="Anfragen (30 Tage)" value={leads30.count ?? 0} />
         <Stat label="KI-Anfragen (30 Tage)" value={aiRows.length} hint={`${tokens.toLocaleString("de-DE")} Tokens · ${aiErrors} Fehler`} />

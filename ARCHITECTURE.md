@@ -51,6 +51,9 @@ getroffenen technischen Entscheidungen (ADRs am Ende).
 * **Trigger `prevent_business_change`**: `business_id` ist nach dem Anlegen unveränderlich.
 * **Gesperrte Betriebe** (`businesses.status = 'suspended'`) verlieren sofort jeden Datenzugriff;
   den eigenen Betriebsdatensatz sehen sie weiter, um einen Sperrhinweis anzuzeigen.
+* **Freischaltung**: Neue Betriebe starten mit `businesses.status = 'pending'` und sehen bis zur Freigabe im
+  Admin-Bereich (RPC `approve_business`, nur Service-Role) nur einen Wartehinweis (`/freischaltung`). RLS
+  behandelt sie wie gesperrte Betriebe, das Widget antwortet nicht. Die 14-tägige Testphase beginnt mit der Freigabe.
 * **Registrierung** über die RPC `create_business` (SECURITY DEFINER, atomar): Betrieb, Inhaber-
   Mitgliedschaft, Einstellungen und 14-tägige Testphase entstehen in einer Transaktion.
 * **Rollen**: `owner`, `admin`, `staff`. Konfiguration (Leistungen, Wissensbasis, Einstellungen)

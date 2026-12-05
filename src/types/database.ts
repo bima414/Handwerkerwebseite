@@ -137,14 +137,14 @@ isOneToOne: true
                   ]
                 },"businesses": {
                   Row: {
-                    "brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null
+                    "approved_at": string | null,"approved_by": string | null,"brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
                   }
                   Update: {
-                    "brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
                   }
                   Relationships: [
                     
@@ -703,7 +703,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_business":
+            "approve_business":
+{ Args: { "p_admin": string,"p_business_id": string }; Returns: boolean
+                           },
+"create_business":
 { Args: { "p_city": string,"p_contact_name": string,"p_email": string,"p_industry": string,"p_name": string,"p_phone": string,"p_postal_code": string,"p_street": string,"p_website"?: string }; Returns: string
                            },
 "lead_funnel":

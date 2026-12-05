@@ -82,6 +82,8 @@ export async function requireBusiness(options: { allowOnboarding?: boolean } = {
     if (!ctx) redirect("/registrieren?fehler=betrieb");
   }
   if (ctx.business.status === "suspended") redirect("/gesperrt");
+  // Neue Betriebe warten auf die Freischaltung durch den Plattformbetreiber.
+  if (ctx.business.status === "pending") redirect("/freischaltung");
   if (!options.allowOnboarding && !ctx.business.onboarding_completed_at) redirect("/onboarding");
   return ctx;
 }

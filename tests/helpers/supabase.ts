@@ -25,8 +25,11 @@ export type TestTenant = {
   client: SupabaseClient<Database>;
 };
 
-/** Legt einen bestätigten Nutzer an, meldet ihn an und erstellt seinen Betrieb über die RPC. */
-export async function createTenant(label: string): Promise<TestTenant> {
+/**
+ * Legt einen bestätigten Nutzer an, meldet ihn an und erstellt seinen Betrieb über die RPC.
+ * Standard: Betrieb wird wie durch den Plattformbetreiber freigeschaltet. Mit { approve: false } bleibt er wartend.
+ */
+export async function createTenant(label: string, options: { approve?: boolean } = {}): Promise<TestTenant> {
   const admin = adminClient();
   const email = `test-${label}-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Test-${randomUUID()}-1`;
@@ -53,6 +56,11 @@ export async function createTenant(label: string): Promise<TestTenant> {
     p_city: "Berlin",
   });
   if (rpcError || !businessId) throw rpcError ?? new Error("create_business failed");
+
+  if (options.approve !== false) {
+    const { error: approveError } = await admin.rpc("approve_business", { p_business_id: businessId, p_admin: created.user.id });
+    if (approveError) throw approveError;
+  }
 
   const { data: biz } = await admin.from("businesses").select("public_id").eq("id", businessId).single();
   return { userId: created.user.id, email, password, businessId, publicId: biz!.public_id, client };
