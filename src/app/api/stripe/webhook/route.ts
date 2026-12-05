@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { scheduleEmailOutbox } from "@/lib/email/outbox";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { syncSubscription } from "@/lib/billing/sync";
@@ -67,6 +68,7 @@ async function handleEvent(stripe: Stripe, event: Stripe.Event) {
           body: status === "canceled" ? "Einige Funktionen stehen nicht mehr zur Verfügung." : "Bitte prüfen Sie Ihre Zahlungsmethode im Kundenportal.",
           link: "/dashboard/abonnement",
         });
+        scheduleEmailOutbox();
       }
       return;
     }

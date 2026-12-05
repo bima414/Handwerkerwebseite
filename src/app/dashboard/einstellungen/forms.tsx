@@ -2,7 +2,7 @@
 
 import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useState } from "react";
-import { changePassword, updateOpeningHours, updatePrivacy, updateProfile } from "./actions";
+import { changePassword, updateEmailNotifications, updateOpeningHours, updatePrivacy, updateProfile } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
@@ -101,6 +101,25 @@ export function PrivacyForm({ retention, policyUrl }: { retention: number; polic
       <Field label="Link zu Ihrer Datenschutzerklärung" htmlFor="privacy_policy_url" error={e.privacy_policy_url} hint="Wird im Chatfenster bei der Einwilligung verlinkt." optional>
         <Input id="privacy_policy_url" name="privacy_policy_url" defaultValue={policyUrl ?? ""} placeholder="https://www.ihre-firma.de/datenschutz" />
       </Field>
+      <FormMessage state={state} />
+      <SubmitButton className="justify-self-start">Speichern</SubmitButton>
+    </form>
+  );
+}
+
+export function EmailNotificationsForm({ enabled, address, configured }: { enabled: boolean; address: string | null; configured: boolean }) {
+  const [state, action] = useActionState<FormState, FormData>(updateEmailNotifications, {});
+  return (
+    <form action={action} className="grid gap-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="email_notifications" defaultChecked={enabled} className="mt-0.5 size-4" />
+        <span>
+          E-Mail bei neuen Anfragen, Rückrufwünschen, Terminanfragen, Übergaben an das Team und negativen Bewertungen
+          {address ? ` an ${address}` : ""}.
+        </span>
+      </label>
+      {!address && <p className="text-xs text-muted-foreground">Tragen Sie oben in den Betriebsdaten eine E-Mail-Adresse ein, sonst kann nichts zugestellt werden.</p>}
+      {!configured && <p className="text-xs text-muted-foreground">Der E-Mail-Versand der Plattform ist noch nicht eingerichtet. Benachrichtigungen erscheinen bis dahin nur im Dashboard.</p>}
       <FormMessage state={state} />
       <SubmitButton className="justify-self-start">Speichern</SubmitButton>
     </form>

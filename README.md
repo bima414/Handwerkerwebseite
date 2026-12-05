@@ -136,7 +136,7 @@ Schutz vor ungewollten Deployments: In `vercel.json` steht `"git": { "deployment
 Kurzfassung der Schritte:
 
 1. Supabase-Projekt in der EU anlegen und `npx supabase db push` ausführen.
-2. Auth-E-Mail-Bestätigung und SMTP einrichten.
+2. Auth-E-Mail-Bestätigung und SMTP einrichten, E-Mail-Versand über Scaleway konfigurieren (siehe [EMAIL.md](./EMAIL.md)).
 3. Das Vercel-Projekt anlegen (Region `fra1`) und die Umgebungsvariablen aus `.env.example` setzen.
 4. Den Cron aus `vercel.json` aktivieren (`/api/cron/cleanup`, Bearer `CRON_SECRET`).
 5. In Stripe Produkte und Preise anlegen und die Preis-IDs unter `/admin/tarife` eintragen. Dann den Webhook auf `/api/stripe/webhook` setzen, mit diesen Events:

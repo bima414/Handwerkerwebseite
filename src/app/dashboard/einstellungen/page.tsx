@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
 import { SupportForm } from "@/components/support/support-form";
-import { OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "./forms";
+import { EmailNotificationsForm, OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "./forms";
+import { emailConfigured } from "@/lib/email/send";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
@@ -20,7 +21,7 @@ export default async function EinstellungenPage() {
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const supabase = await createClient();
   const [{ data: settings }, { data: members }, { data: activity }, { data: tickets }] = await Promise.all([
-    supabase.from("business_settings").select("opening_hours, data_retention_days, privacy_policy_url").eq("business_id", ctx.business.id).single(),
+    supabase.from("business_settings").select("opening_hours, data_retention_days, privacy_policy_url, email_notifications").eq("business_id", ctx.business.id).single(),
     supabase.from("business_members").select("role, created_at, user:users(id, full_name)").eq("business_id", ctx.business.id).order("created_at"),
     canManage
       ? supabase.from("activity_logs").select("id, action, actor_type, actor_id, created_at").eq("business_id", ctx.business.id).order("created_at", { ascending: false }).limit(30)
@@ -64,6 +65,18 @@ export default async function EinstellungenPage() {
             </CardHeader>
             <CardContent>
               <PrivacyForm retention={settings.data_retention_days} policyUrl={settings.privacy_policy_url} />
+            </CardContent>
+          </Card>
+        )}
+
+        {canManage && settings && (
+          <Card>
+            <CardHeader>
+              <CardTitle>E-Mail-Benachrichtigungen</CardTitle>
+              <CardDescription>Damit Sie neue Anfragen auch unterwegs mitbekommen.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EmailNotificationsForm enabled={settings.email_notifications} address={ctx.business.email} configured={emailConfigured()} />
             </CardContent>
           </Card>
         )}
