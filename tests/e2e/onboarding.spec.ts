@@ -37,6 +37,7 @@ test("Registrierung → Onboarding → Dashboard", async ({ page }) => {
   await page.getByLabel("Straße und Hausnummer", { exact: true }).fill("Teststraße 5");
   await page.getByLabel("PLZ", { exact: true }).fill("10115");
   await page.getByLabel("Ort", { exact: true }).fill("Berlin");
+  await page.getByLabel("Webseite", { exact: true }).fill(`www.e2e-${email.slice(4, 12)}.de`);
   await page.getByLabel("Ansprechpartner", { exact: true }).fill("Erika Tester");
   await page.getByLabel("E-Mail-Adresse", { exact: true }).fill(email);
   await page.getByLabel("Passwort", { exact: true }).fill(password);
@@ -57,6 +58,14 @@ test("Registrierung → Onboarding → Dashboard", async ({ page }) => {
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const { error: approveError } = await admin.rpc("approve_business", { p_business_id: biz!.id, p_admin: users.users.find((u) => u.email === email)!.id });
   expect(approveError).toBeNull();
+
+  // Testphase startet erst mit hinterlegter Karte (Stripe ist lokal nicht eingerichtet)
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/testphase-starten/);
+  await page.getByRole("button", { name: "Karte hinterlegen und Testphase starten" }).click();
+  await expect(page.getByText("Die Zahlungsabwicklung ist noch nicht eingerichtet.", { exact: false })).toBeVisible();
+  const { data: started } = await admin.rpc("start_trial", { p_business_id: biz!.id, p_card_hash: `e2e-${biz!.id}` });
+  expect(started).toBe("started");
 
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/onboarding/);

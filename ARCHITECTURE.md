@@ -54,6 +54,11 @@ getroffenen technischen Entscheidungen (ADRs am Ende).
 * **Freischaltung**: Neue Betriebe starten mit `businesses.status = 'pending'` und sehen bis zur Freigabe im
   Admin-Bereich (RPC `approve_business`, nur Service-Role) nur einen Wartehinweis (`/freischaltung`). RLS
   behandelt sie wie gesperrte Betriebe, das Widget antwortet nicht. Die 14-tägige Testphase beginnt mit der Freigabe.
+* **Schutz der Testphase**: Webseite ist Pflicht, daraus entsteht `businesses.website_domain` (vom Betrieb nicht
+  änderbar). Die Testphase startet erst, wenn bei Stripe eine Karte hinterlegt ist (Checkout im Modus `setup`, keine
+  Abbuchung). Der Webhook ruft `start_trial` auf: je Karten-Fingerprint (nur SHA-256) und je Domain eine Testphase,
+  Sperrliste `private.trial_claims` bleibt auch nach Löschung eines Betriebs. `business_duplicates` zeigt dem Admin
+  gleiche Webseite, Telefonnummer, E-Mail, Adresse, Firmenname oder Karte.
 * **Registrierung** über die RPC `create_business` (SECURITY DEFINER, atomar): Betrieb, Inhaber-
   Mitgliedschaft, Einstellungen und 14-tägige Testphase entstehen in einer Transaktion.
 * **Rollen**: `owner`, `admin`, `staff`. Konfiguration (Leistungen, Wissensbasis, Einstellungen)
@@ -118,6 +123,8 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 
 * `public/widget.js`: Vanilla-JS, kein Framework, rendert in **Shadow DOM** (keine CSS-Konflikte mit
   WordPress-Themes), lädt Konfiguration über `GET /api/widget/config?business=PUBLIC_ID`.
+* Das Widget antwortet nur auf Origins der Betriebsdomain (inkl. Subdomains). Hinweis: Das schützt vor dem Einbau
+  auf fremden Webseiten, nicht vor Skripten, die einen Origin-Header fälschen (dafür Rate Limit und Tarifprüfung).
 * `public_id` (`hw_…`) ist **kein Geheimnis**; serverseitig wird daraus die `business_id` aufgelöst.
 * Pro Unterhaltung erzeugt der Server ein zufälliges 256-Bit-Token; gespeichert wird nur der SHA-256-Hash.
   Nachrichten ohne passendes Token werden abgelehnt → kein Zugriff auf fremde Unterhaltungen.

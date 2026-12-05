@@ -18,7 +18,8 @@ export const registerSchema = z.object({
   street: requiredText("Straße und Hausnummer"),
   postal_code: z.string().trim().regex(/^[0-9]{5}$/, "Bitte eine fünfstellige Postleitzahl angeben."),
   city: requiredText("Ort", 100),
-  website: urlSchema,
+  // Pflichtangabe: Das Chatwidget läuft nur auf dieser Domain, je Domain gibt es eine Testphase.
+  website: urlSchema.refine((v) => Boolean(v && new URL(v).hostname.includes(".")), "Bitte die Webseite Ihres Betriebs angeben, z. B. www.elektro-muster.de."),
   terms: z.literal("on", { message: "Bitte AGB und Datenschutzhinweise akzeptieren." }),
 });
 

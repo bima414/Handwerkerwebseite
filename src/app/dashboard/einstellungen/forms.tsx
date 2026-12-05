@@ -51,8 +51,8 @@ export function ProfileForm({ profile, disabled }: { profile: Profile; disabled:
         <Field label="Telefon" htmlFor="phone" error={e.phone}>
           <Input id="phone" name="phone" type="tel" defaultValue={profile.phone ?? ""} />
         </Field>
-        <Field label="Website" htmlFor="website" error={e.website} optional>
-          <Input id="website" name="website" defaultValue={profile.website ?? ""} />
+        <Field label="Website" htmlFor="website" hint="Das Chatwidget läuft nur auf dieser Domain. Änderungen bitte über den Support.">
+          <Input id="website" defaultValue={profile.website ?? ""} readOnly disabled />
         </Field>
         <Field label="Straße und Hausnummer" htmlFor="street" error={e.street} className="sm:col-span-2">
           <Input id="street" name="street" defaultValue={profile.street ?? ""} />
