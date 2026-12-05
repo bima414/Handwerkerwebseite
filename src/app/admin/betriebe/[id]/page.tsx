@@ -30,6 +30,7 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
     db.from("business_members").select("role, user:users(full_name)").eq("business_id", id),
   ]);
   if (!b) notFound();
+  const { data: duplicates } = await db.rpc("business_duplicates", { p_business_id: id });
   const tokens = (ai ?? []).reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
 
   return (
@@ -44,6 +45,27 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
       <p className="mb-6 rounded-lg bg-info-soft px-4 py-2 text-xs text-navy-900">
         Datenschutz: Der Admin-Bereich zeigt nur Betriebs- und Nutzungsdaten, keine Chat- oder Kundeninhalte. Jede Änderung wird protokolliert.
       </p>
+      {duplicates && duplicates.length > 0 && (
+        <Card className="mb-6 border-warning" data-testid="duplicates">
+          <CardHeader>
+            <CardTitle>Mögliche Doppelanmeldung</CardTitle>
+            <CardDescription>Diese Betriebe haben gleiche Angaben. Bitte vor der Freischaltung prüfen.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 text-sm">
+              {duplicates.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <Link href={`/admin/betriebe/${d.id}`} className="font-medium hover:underline">
+                    {d.name}
+                  </Link>
+                  <Badge variant={BUSINESS_STATUS[d.status].variant}>{BUSINESS_STATUS[d.status].label}</Badge>
+                  <span className="text-muted-foreground">{d.reasons.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -60,6 +82,8 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             <span>
               {b.street}, {b.postal_code} {b.city}
             </span>
+            <span className="text-muted-foreground">Webseite</span>
+            <span>{b.website_domain ?? "–"}</span>
             <span className="text-muted-foreground">Öffentliche ID</span>
             <span className="font-mono text-xs">{b.public_id}</span>
             <span className="text-muted-foreground">Registriert</span>
@@ -98,6 +122,8 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             <CardDescription>
               {sub ? `${sub.plan_id.toUpperCase()} · ${SUBSCRIPTION_STATUS_LABEL[sub.status] ?? sub.status}` : "Kein Abonnement"}
               {sub?.stripe_subscription_id && " · über Stripe verwaltet (Webhooks überschreiben manuelle Änderungen)"}
+              {sub && (sub.card_verified_at ? ` · Karte bestätigt am ${formatDate(sub.card_verified_at)}` : " · Keine Karte hinterlegt")}
+              {sub?.trial_denied_reason && ` · Testphase verweigert (${sub.trial_denied_reason === "card" ? "Karte" : "Webseite"} schon genutzt)`}
             </CardDescription>
           </CardHeader>
           {sub && (

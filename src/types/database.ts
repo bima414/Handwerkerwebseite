@@ -137,14 +137,14 @@ isOneToOne: true
                   ]
                 },"businesses": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null
+                    "approved_at": string | null,"approved_by": string | null,"brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null,"website_domain": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null,"website_domain"?: never
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null,"website_domain"?: never
                   }
                   Relationships: [
                     
@@ -613,14 +613,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "business_id": string,"cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"id": string,"plan_id": string,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"trial_ends_at": string | null,"updated_at": string
+                    "business_id": string,"cancel_at_period_end": boolean,"card_verified_at": string | null,"created_at": string,"current_period_end": string | null,"id": string,"plan_id": string,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"trial_denied_reason": string | null,"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id": string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
+                    "business_id": string,"cancel_at_period_end"?: boolean,"card_verified_at"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id": string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_denied_reason"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "business_id"?: string,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id"?: string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
+                    "business_id"?: string,"cancel_at_period_end"?: boolean,"card_verified_at"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id"?: string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_denied_reason"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -706,6 +706,11 @@ isOneToOne: false
             "approve_business":
 { Args: { "p_admin": string,"p_business_id": string }; Returns: boolean
                            },
+"business_duplicates":
+{ Args: { "p_business_id": string }; Returns: {
+              "id": string,"name": string,"reasons": (string)[],"status": string
+            }[]
+                           },
 "create_business":
 { Args: { "p_city": string,"p_contact_name": string,"p_email": string,"p_industry": string,"p_name": string,"p_phone": string,"p_postal_code": string,"p_street": string,"p_website"?: string }; Returns: string
                            },
@@ -719,6 +724,9 @@ isOneToOne: false
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"start_trial":
+{ Args: { "p_business_id": string,"p_card_hash": string }; Returns: string
                            }
           }
           Enums: {
