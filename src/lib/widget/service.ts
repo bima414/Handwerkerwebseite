@@ -1,4 +1,5 @@
 import "server-only";
+import { scheduleEmailOutbox } from "@/lib/email/outbox";
 import { createServiceClient } from "@/lib/supabase/service";
 import { hasFeature, isSubscriptionUsable } from "@/lib/billing/features";
 import { formatOpeningHours, parseOpeningHours } from "@/lib/scheduling/opening-hours";
@@ -168,6 +169,7 @@ async function findLead(businessId: string, conversationId: string) {
 
 async function notify(businessId: string, type: Tables<"notifications">["type"], title: string, body: string, link: string) {
   await db().from("notifications").insert({ business_id: businessId, type, title, body: body.slice(0, 2000), link });
+  scheduleEmailOutbox();
 }
 
 export async function handleCustomerMessage(wb: WidgetBusiness, conversationId: string, status: string, content: string) {

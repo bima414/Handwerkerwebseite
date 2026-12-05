@@ -44,7 +44,7 @@ export default function DatenschutzPage() {
         <li>Datenbank und Authentifizierung: [z. B. Supabase – EU-Region, AVV]</li>
         <li>Zahlungsabwicklung: Stripe Payments Europe Ltd. [prüfen]</li>
         <li>KI-Anbieter: [ergänzen]</li>
-        <li>E-Mail-Versand: [ergänzen, sobald eingerichtet]</li>
+        <li>E-Mail-Versand: Scaleway SAS, Paris (Transactional Email, Rechenzentrum Paris) [AVV prüfen]</li>
       </ul>
 
       <h2>7. Speicherdauer</h2>
