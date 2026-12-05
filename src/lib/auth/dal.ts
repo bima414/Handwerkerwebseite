@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { hasFeature, type Feature } from "@/lib/billing/features";
+import { checkAdminAccess } from "@/lib/auth/admin-access";
 import type { Tables } from "@/types/database";
 
 export type Role = "owner" | "admin" | "staff";
@@ -130,9 +131,14 @@ export const isPlatformAdmin = cache(async () => {
   return Boolean(data);
 });
 
-/** Admin-Bereich: strikt getrennt; Prüfung bei jeder Anfrage. */
+/**
+ * Admin-Bereich: Plattform-Admin UND zweiter Faktor (aal2). Prüfung bei jeder Anfrage.
+ * Der Proxy antwortet vorher schon mit 403; diese Prüfung ist die zweite Linie (auch für Server Actions).
+ */
 export async function requireAdmin() {
   const user = await requireUser();
-  if (!(await isPlatformAdmin())) redirect("/dashboard");
+  const access = await checkAdminAccess(await createClient());
+  if (access === "mfa_required") redirect("/mfa?next=/admin");
+  if (access !== "ok") redirect("/dashboard");
   return user;
 }

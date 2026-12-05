@@ -101,6 +101,14 @@ describe("RLS-Katalog", () => {
     ]);
   });
 
+  it("der MFA-Hook ist nur für Supabase Auth ausführbar", async () => {
+    const [row] = await rows<{ anon: boolean; authenticated: boolean; auth_admin: boolean }>(`
+      select has_function_privilege('anon', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as anon,
+             has_function_privilege('authenticated', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as authenticated,
+             has_function_privilege('supabase_auth_admin', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as auth_admin`);
+    expect(row).toEqual({ anon: false, authenticated: false, auth_admin: true });
+  });
+
   it("jede Tabelle mit business_id ist in der Liste der Mandantentabellen (und damit im Trennungstest)", async () => {
     const tables = await rows<{ table_name: string }>(`
       select table_name from information_schema.columns

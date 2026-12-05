@@ -348,6 +348,15 @@
     //   }
     // },
 
+    // Begrenzt Fehlversuche beim zweiten Faktor pro Nutzer (Migration 20261205000200_admin_mfa.sql).
+    // Im gehosteten Supabase erst ab dem Teams-Plan verfügbar; lokal immer aktiv.
+    "hook": {
+      "mfa_verification_attempt": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/hook_mfa_verification_attempt"
+      }
+    },
+
     // Multi-factor-authentication is available to Supabase Pro plan.
     "mfa": {
       // Control how many MFA factors can be enrolled at once per user.
@@ -355,8 +364,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging
