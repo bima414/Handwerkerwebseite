@@ -37,6 +37,9 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Terminanfragen über das Widget, Bestätigung/Freigabe | ✅ |
 | Kalenderansicht im Dashboard | 🟡 Listenansicht nach Tagen; Wochenraster geplant |
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
+| Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
+| Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |
+| Einwilligung in Bewertungsanfragen direkt im Chatwidget abfragen | ⬜ |
 | Interne Benachrichtigungen | ✅ |
 | E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | ⬜ Anbieter (z. B. Postmark/Brevo, EU) wählen – **Freigabe nötig** |
 | Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |

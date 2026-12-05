@@ -238,7 +238,7 @@ export function WidgetForm({
         htmlFor="widget_allowed_origins"
         error={e.widget_allowed_origins ?? Object.entries(e).find(([k]) => k.startsWith("widget_allowed_origins"))?.[1]}
         optional
-        hint="Leer = überall einbettbar. Sonst z. B. https://www.ihre-seite.de (eine pro Zeile)."
+        hint="Das Widget läuft grundsätzlich nur auf der Domain Ihres Betriebs (inkl. www und Subdomains). Hier können Sie es zusätzlich auf einzelne Adressen beschränken, z. B. https://www.ihre-seite.de (eine pro Zeile)."
       >
         <Textarea id="widget_allowed_origins" name="widget_allowed_origins" rows={2} defaultValue={values.widget_allowed_origins.join("\n")} />
       </Field>

@@ -28,9 +28,20 @@ export async function suspendBusiness(_prev: FormState, formData: FormData): Pro
 export async function unsuspendBusiness(formData: FormData) {
   const admin = await requireAdmin();
   const id = uuid.parse(formData.get("id"));
-  await createServiceClient().from("businesses").update({ status: "active", suspended_reason: null }).eq("id", id);
+  await createServiceClient().from("businesses").update({ status: "active", suspended_reason: null }).eq("id", id).eq("status", "suspended");
   await logSystemActivity({ businessId: id, actorId: admin.id, actorType: "admin", action: "admin.business_unsuspended", entityType: "business", entityId: id });
   revalidatePath(`/admin/betriebe/${id}`);
+}
+
+/** Neuen Betrieb freischalten: erst danach Dashboard, Widget und Testphase. */
+export async function approveBusiness(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.parse(formData.get("id"));
+  const { error } = await createServiceClient().rpc("approve_business", { p_business_id: id, p_admin: admin.id });
+  if (error) throw new Error("Freischaltung fehlgeschlagen.");
+  revalidatePath(`/admin/betriebe/${id}`);
+  revalidatePath("/admin/betriebe");
+  revalidatePath("/admin");
 }
 
 const subscriptionOverride = z.object({
@@ -50,12 +61,21 @@ export async function overrideSubscription(_prev: FormState, formData: FormData)
   const parsed = subscriptionOverride.safeParse(formToObject(formData));
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const { id, plan_id, status, trial_ends_at } = parsed.data;
-  const { error } = await createServiceClient()
+  const db = createServiceClient();
+  const { data: current } = await db.from("subscriptions").select("card_verified_at").eq("business_id", id).maybeSingle();
+  // Setzt der Admin eine Testphase, gilt das als bewusste Freigabe ohne Kartenprüfung.
+  const adminTrial = status === "trialing" && !current?.card_verified_at;
+  const { error } = await db
     .from("subscriptions")
-    .update({ plan_id, status, trial_ends_at: trial_ends_at ? new Date(`${trial_ends_at}T23:59:59+01:00`).toISOString() : null })
+    .update({
+      plan_id,
+      status,
+      trial_ends_at: trial_ends_at ? new Date(`${trial_ends_at}T23:59:59+01:00`).toISOString() : null,
+      ...(adminTrial ? { card_verified_at: new Date().toISOString() } : {}),
+    })
     .eq("business_id", id);
   if (error) return { error: "Speichern fehlgeschlagen (existiert der Tarif?)." };
-  await logSystemActivity({ businessId: id, actorId: admin.id, actorType: "admin", action: "admin.subscription_override", entityType: "subscription", metadata: { plan_id, status, trial_ends_at } });
+  await logSystemActivity({ businessId: id, actorId: admin.id, actorType: "admin", action: "admin.subscription_override", entityType: "subscription", metadata: { plan_id, status, trial_ends_at, trial_without_card: adminTrial } });
   revalidatePath(`/admin/betriebe/${id}`);
   return { ok: true, message: "Abonnement angepasst." };
 }

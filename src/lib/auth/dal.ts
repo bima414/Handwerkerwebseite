@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { hasFeature, type Feature } from "@/lib/billing/features";
+import { needsCardForTrial, hasFeature, type Feature } from "@/lib/billing/features";
 import type { Tables } from "@/types/database";
 
 export type Role = "owner" | "admin" | "staff";
@@ -82,6 +82,10 @@ export async function requireBusiness(options: { allowOnboarding?: boolean } = {
     if (!ctx) redirect("/registrieren?fehler=betrieb");
   }
   if (ctx.business.status === "suspended") redirect("/gesperrt");
+  // Neue Betriebe warten auf die Freischaltung durch den Plattformbetreiber.
+  if (ctx.business.status === "pending") redirect("/freischaltung");
+  // Testphase beginnt erst mit hinterlegter Zahlungskarte (Schutz vor Mehrfachanmeldungen).
+  if (needsCardForTrial(ctx.subscription)) redirect("/testphase-starten");
   if (!options.allowOnboarding && !ctx.business.onboarding_completed_at) redirect("/onboarding");
   return ctx;
 }

@@ -40,7 +40,7 @@ export async function resolveBusiness(publicId: string): Promise<WidgetBusiness>
   }
   const [{ data: settings }, { data: sub }] = await Promise.all([
     db().from("business_settings").select("*").eq("business_id", business.id).single(),
-    db().from("subscriptions").select("status, trial_ends_at, plan:plans(features)").eq("business_id", business.id).maybeSingle(),
+    db().from("subscriptions").select("status, trial_ends_at, card_verified_at, stripe_subscription_id, plan:plans(features)").eq("business_id", business.id).maybeSingle(),
   ]);
   const subscription = sub ? { ...sub, plan: sub.plan as { features: string[] } | null } : null;
   if (!settings?.widget_enabled || !isSubscriptionUsable(subscription) || !hasFeature(subscription, "widget")) {
@@ -49,8 +49,25 @@ export async function resolveBusiness(publicId: string): Promise<WidgetBusiness>
   return { business, settings, appointmentsEnabled: hasFeature(subscription, "appointments") };
 }
 
-/** Prüft optional konfigurierte Origin-Allowlist des Betriebs. */
-export function isOriginAllowed(settings: Tables<"business_settings">, origin: string | null): boolean {
+/** Host einer Origin wie "https://www.elektro-muster.de:443" → "www.elektro-muster.de". */
+function originHost(origin: string): string | null {
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Das Widget antwortet nur auf der Webseite des Betriebs (Domain aus der Registrierung, inkl. Subdomains wie www).
+ * Zusätzlich kann der Betrieb die erlaubten Origins weiter einschränken.
+ * Betriebe ohne hinterlegte Domain (vor Einführung der Pflichtangabe) behalten das bisherige Verhalten.
+ */
+export function isOriginAllowed(settings: Pick<Tables<"business_settings">, "widget_allowed_origins">, origin: string | null, domain: string | null = null): boolean {
+  if (domain) {
+    const host = origin ? originHost(origin) : null;
+    if (!host || (host !== domain && !host.endsWith(`.${domain}`))) return false;
+  }
   const allowed = settings.widget_allowed_origins ?? [];
   if (!allowed.length) return true;
   if (!origin) return false;
