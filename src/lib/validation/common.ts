@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const trimmed = (max: number) => z.string().trim().max(max, `Maximal ${max} Zeichen.`);
 export const requiredText = (label: string, max = 200) =>

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /** Strukturierte Ausgabe des KI-Assistenten. Wird vom Modell befüllt und serverseitig validiert. */
 export const assistantOutputSchema = z.object({

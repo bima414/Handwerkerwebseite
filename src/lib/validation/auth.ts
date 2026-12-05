@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { emailSchema, INDUSTRIES, passwordSchema, phoneSchema, requiredText, urlSchema } from "./common";
 
 export const loginSchema = z.object({

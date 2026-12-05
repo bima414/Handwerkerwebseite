@@ -63,7 +63,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Mitarbeiter einladen (mehrere Nutzer je Betrieb) | ⬜ Datenmodell vorhanden |
 | MFA (TOTP) für Plattform-Admins erzwingen | 🟡 umgesetzt; Fehlversuch-Hook gehostet erst ab Supabase Teams |
 | Kontolöschung im Self-Service (derzeit per Supportticket) | ⬜ |
-| Vollständige Content-Security-Policy mit Nonces (derzeit Clickjacking-Schutz) | ⬜ |
+| Vollständige Content-Security-Policy mit Nonces | 🟡 als Report-Only aktiv; Umstellung auf erzwungen nach Auswertung |
 
 ## Vor dem produktiven Livegang (Checkliste)
 
