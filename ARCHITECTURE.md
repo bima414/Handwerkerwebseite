@@ -55,11 +55,19 @@ getroffenen technischen Entscheidungen (ADRs am Ende).
   Mitgliedschaft, Einstellungen und 14-tägige Testphase entstehen in einer Transaktion.
 * **Rollen**: `owner`, `admin`, `staff`. Konfiguration (Leistungen, Wissensbasis, Einstellungen)
   dürfen nur `owner`/`admin` ändern; CRM-Daten bearbeiten alle Mitglieder; Löschen nur `owner`/`admin`.
+* **Mitgliedschaften** entstehen nur über `create_business`. Clients dürfen keine Zeilen in
+  `business_members` anlegen (sonst könnte ein Inhaber fremde Nutzer eintragen und deren Profil lesen);
+  Einladungen mit Zustimmung des Eingeladenen folgen.
+* **Härtung**: FORCE RLS auf allen Tabellen; `anon`/`authenticated` haben kein TRUNCATE, TRIGGER oder
+  REFERENCES (TRUNCATE ignoriert RLS).
 * **Unveränderliche Daten**: Abonnements, Integrationsstatus und Kundenbewertungen können vom Betrieb
   nicht verändert werden (nur Server/Service-Role).
 
-Die Mandantentrennung ist durch `tests/db/tenant-isolation.test.ts` gegen eine echte Datenbank mit echten
-JWTs abgesichert.
+Die Mandantentrennung ist gegen eine echte Datenbank mit echten JWTs abgesichert:
+`tests/db/tenant-isolation.test.ts` (Fachfälle), `tests/db/tenant-matrix.test.ts` (Lesen, Ändern, Löschen, Anlegen
+für jede Tabelle mit `business_id`) und `tests/db/rls-catalog.test.ts` (Katalog: RLS/FORCE RLS überall, Rechte von
+`anon`/`authenticated`, SECURITY-DEFINER-Funktionen, Vollständigkeit der Tabellenliste). Wo der Service-Role-Client
+(umgeht RLS) verwendet werden darf, legt `tests/unit/service-role-allowlist.test.ts` fest.
 
 ### Zugriffswege
 
