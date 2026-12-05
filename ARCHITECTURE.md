@@ -176,6 +176,20 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
   (Anfragen bleiben erhalten, Verknüpfung wird entfernt) und alte Rate-Limit-Zähler. Geschützt per
   `Authorization: Bearer CRON_SECRET` (zeitkonstanter Vergleich).
 
+## 8d. Erfolgsmessung und Google-Bewertungen
+
+* **Anfrage → Auftrag → Umsatz**: RPC `public.lead_funnel(business_id, von, bis)` (security invoker, RLS greift).
+  Zählt Anfragen eines Zeitraums je Quelle. Auftrag: Status „Abgeschlossen“, angenommenes Angebot, freigegebene
+  Rechnung oder eingetragener Auftragswert (`leads.won_value_cents`). Umsatz: freigegebene, nicht stornierte
+  Rechnungen netto (direkt über `invoices.lead_id` oder über das Angebot), sonst der Auftragswert.
+  Das Dashboard zeigt das Chatwidget getrennt von den übrigen Quellen (30/90/365 Tage).
+* **Google-Bewertungslink** in `business_settings.google_review_url`, per Check-Constraint nur `https` auf
+  Google-Domains (keine offene Weiterleitung). Jeder Kunde sieht den Knopf „Auf Google bewerten“, vor und nach
+  dem Feedback, unabhängig von der Sternezahl (kein Review-Gating, Google-Richtlinien, § 5 UWG).
+  Der erste Klick wird in `feedback.google_redirect_at` erfasst (nur serverseitig schreibbar).
+* **Einwilligung** in Bewertungsanfragen per E-Mail: `customers.feedback_consent_at/_source`. Ohne Einwilligung
+  gibt es keine E-Mail-Vorlage, nur den Link zur persönlichen Weitergabe (BGH, 10.07.2018, VI ZR 225/17).
+
 ## 9. Sicherheit & Datenschutz (DSGVO)
 
 | Thema | Umsetzung |

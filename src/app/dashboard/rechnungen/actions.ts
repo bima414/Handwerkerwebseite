@@ -34,6 +34,7 @@ export async function saveInvoice(_prev: FormState, formData: FormData): Promise
     vat_rate: d.vat_rate,
     due_date: d.valid_until,
     customer_id: d.customer_id,
+    lead_id: d.lead_id,
     net_total_cents: totals(items, d.vat_rate).net,
   };
   let invoiceId = id;

@@ -60,11 +60,11 @@ export async function createLead(_prev: FormState, formData: FormData): Promise<
 export async function updateLead(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireBusiness();
   const parsed = leadUpdateSchema.safeParse(formToObject(formData));
-  if (!parsed.success) return { error: "Ungültige Eingabe." };
+  if (!parsed.success) return { error: parsed.error.issues.find((i) => i.path[0] === "won_value")?.message ?? "Ungültige Eingabe." };
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("leads")
-    .update({ status: parsed.data.status, assigned_to: parsed.data.assigned_to })
+    .update({ status: parsed.data.status, assigned_to: parsed.data.assigned_to, won_value_cents: parsed.data.won_value })
     .eq("id", parsed.data.id)
     .eq("business_id", ctx.business.id)
     .select("id")
@@ -72,9 +72,10 @@ export async function updateLead(_prev: FormState, formData: FormData): Promise<
   if (error || !data) return { error: "Änderung konnte nicht gespeichert werden." };
   await logActivity(supabase, {
     businessId: ctx.business.id, actorId: ctx.userId, action: "lead.updated", entityType: "lead", entityId: data.id,
-    metadata: { status: parsed.data.status },
+    metadata: { status: parsed.data.status, won_value_cents: parsed.data.won_value },
   });
   revalidatePath(`/dashboard/anfragen/${data.id}`);
   revalidatePath("/dashboard/anfragen");
+  revalidatePath("/dashboard");
   return { ok: true, message: "Gespeichert." };
 }
