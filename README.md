@@ -131,6 +131,8 @@ tests/                 unit · db · api · e2e
 
 Ein produktives Deployment, kostenpflichtige Dienste und das Anlegen von Stripe-Produkten erfolgen erst nach ausdrücklicher Freigabe. Die Checkliste dafür steht in [ROADMAP.md](./ROADMAP.md#vor-dem-produktiven-livegang-checkliste).
 
+Schutz vor ungewollten Deployments: In `vercel.json` steht `"git": { "deploymentEnabled": { "main": false } }`. Ein Push oder Merge auf `main` löst damit kein automatisches Production-Deployment aus, auch wenn das Repository mit Vercel verbunden ist. Preview-Deployments anderer Branches bleiben möglich. Achtung: Der Import-Assistent von Vercel schließt mit einem Deployment ab, unabhängig von dieser Einstellung. Erst importieren, wenn Umgebungsvariablen und Freigabe vorliegen. Für den Livegang die Zeile entfernen oder Deployments gezielt von Hand auslösen.
+
 Kurzfassung der Schritte:
 
 1. Supabase-Projekt in der EU anlegen und `npx supabase db push` ausführen.

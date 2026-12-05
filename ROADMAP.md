@@ -75,3 +75,4 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 - [ ] Cron für `/api/cron/cleanup` einrichten (Vercel Cron)
 - [ ] Ersten Plattform-Admin per SQL anlegen (siehe README)
 - [ ] Penetrationstest / Security-Review
+- [ ] `git.deploymentEnabled.main: false` aus `vercel.json` entfernen (sperrt bis dahin automatische Production-Deployments)
