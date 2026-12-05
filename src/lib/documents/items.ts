@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const ITEM_KIND = { labor: "Arbeit", material: "Material", other: "Sonstiges" } as const;
 

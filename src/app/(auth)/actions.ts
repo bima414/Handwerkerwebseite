@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { emailSchema, fieldErrorsFrom, formToObject, passwordSchema, type FormState } from "@/lib/validation/common";
 import { clientIp, hashIp, rateLimit } from "@/lib/security";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";

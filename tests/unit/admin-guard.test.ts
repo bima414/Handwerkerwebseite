@@ -30,6 +30,9 @@ describe("Admin-Bereich", () => {
 
   it("der Proxy deckt /admin und alle Unterpfade ab", () => {
     const proxy = readFileSync(path.resolve(import.meta.dirname, "../../src/proxy.ts"), "utf8");
-    expect(proxy).toContain('"/admin/:path*"');
+    const matcher = proxy.match(/matcher: \["([^"]+)"\]/)?.[1];
+    expect(matcher).toBeDefined();
+    const re = new RegExp(`^${matcher}$`);
+    for (const p of ["/admin", "/admin/betriebe", "/admin/betriebe/123", "/admin/tarife"]) expect(re.test(p), p).toBe(true);
   });
 });
