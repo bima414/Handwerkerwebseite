@@ -12,6 +12,7 @@ const NAV = [
   { href: "/admin/tarife", label: "Tarife" },
   { href: "/admin/support", label: "Support" },
   { href: "/admin/fehler", label: "Fehlerprotokoll" },
+  { href: "/mfa?next=/admin", label: "Zweiter Faktor" },
 ];
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

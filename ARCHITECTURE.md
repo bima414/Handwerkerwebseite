@@ -86,10 +86,30 @@ nicht in Client-Bundles gelangen.
 * Supabase Auth (E-Mail + Passwort, Mindestlänge 10, Buchstaben+Ziffern).
 * Sitzung in HttpOnly-Cookies (`@supabase/ssr`); `src/proxy.ts` (Next.js 16 „Proxy“, ehem. Middleware)
   erneuert Tokens und leitet unangemeldete Nutzer von `/dashboard`, `/onboarding`, `/admin` um.
-* Autorisierung findet **nicht** im Proxy statt, sondern im Data Access Layer (`src/lib/auth`) mit
-  `supabase.auth.getUser()` (serverseitig validiertes JWT) und zusätzlich in RLS.
-* Plattform-Admins: Eintrag in `platform_admins` (nur per SQL/Service-Role setzbar). Für Produktion ist
-  MFA (Supabase TOTP, AAL2) für Admins vorgesehen (siehe ROADMAP).
+* Autorisierung findet im Data Access Layer (`src/lib/auth`) mit `supabase.auth.getUser()` (serverseitig
+  validiertes JWT) und zusätzlich in RLS statt. Einzige Ausnahme ist der Admin-Bereich (siehe unten), den der
+  Proxy zusätzlich mit 403 abweist.
+* Plattform-Admins: Eintrag in `platform_admins` (nur per SQL/Service-Role setzbar).
+
+### Zwei-Faktor-Pflicht für Plattform-Admins
+
+* Supabase-Auth-MFA mit TOTP (Authenticator-App). Erst nach dem zweiten Faktor trägt das JWT `aal = aal2`.
+* `src/lib/auth/admin-access.ts` prüft Admin-Eintrag und `aal2` (`getClaims()`). Der Proxy antwortet auf jede
+  Anfrage unter `/admin` (auch Server Actions) mit **403**, wenn eins davon fehlt; `requireAdmin()` prüft
+  dasselbe in jedem Layout, jeder Seite und jeder Action noch einmal.
+* `/mfa`: Einrichtung (QR-Code), Bestätigung bei der Anmeldung, Wiederherstellungscodes. Admins werden nach dem
+  Passwort direkt dorthin geleitet.
+* Supabase Auth selbst verweigert mit nur `aal1`: weiteren Faktor einrichten, Faktor entfernen, Passwort oder
+  E-Mail ändern. Die Sitzung aus dem Passwort-Zurücksetzen-Link ist `aal1`; `/passwort-neu` verlangt deshalb
+  zuerst den Code. Der Reset umgeht den zweiten Faktor nicht (getestet).
+* Wiederherstellungscodes: 10 Stück à 50 Bit, nur als scrypt-Hash in `mfa_recovery_codes` (nur Service-Role),
+  einmal einlösbar (atomares Update). Einlösen entfernt alle Faktoren; danach muss sofort ein neuer eingerichtet
+  werden, bis dahin bleibt der Admin-Bereich gesperrt.
+* Fehlversuche: Supabase begrenzt die MFA-Prüfung gehostet nur pro IP (15/min). Der MFA-Verification-Hook
+  `public.hook_mfa_verification_attempt` lehnt nach 5 Fehlversuchen pro Nutzer in 15 Minuten jeden weiteren
+  Versuch ab (auch mit richtigem Code) und meldet alle Sitzungen ab. **Gehostet erst ab Supabase Teams
+  aktivierbar** (Authentication → Hooks); lokal immer aktiv. Ein zusätzliches App-Limit (5/15 min pro Nutzer)
+  greift nur für Anfragen über die App.
 
 ## 5. KI-Mitarbeiter
 

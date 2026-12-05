@@ -111,6 +111,7 @@ test("Mandantentrennung: Daten eines anderen Betriebs sind nicht erreichbar", as
 test("Normale Nutzer erreichen den Admin-Bereich nicht", async ({ page }) => {
   await login(page);
   await expect(page).toHaveURL(/\/dashboard/);
-  await page.goto("/admin");
-  await expect(page).toHaveURL(/\/dashboard$/);
+  const res = await page.goto("/admin");
+  expect(res?.status()).toBe(403);
+  await expect(page.getByRole("heading", { name: "Kein Zugriff" })).toBeVisible();
 });
