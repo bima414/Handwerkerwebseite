@@ -1,0 +1,97 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
+} from "lucide-react";
+import { NAV_ITEMS } from "./nav-items";
+import { Logo } from "@/components/brand/logo";
+import { cn } from "@/lib/utils";
+
+const ICONS = {
+  layout: LayoutDashboard, bot: Bot, inbox: Inbox, users: Users, calendar: CalendarDays, messages: MessagesSquare,
+  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard,
+} as const;
+
+type Props = { lockedFeatures: string[]; badges: Record<string, number> };
+
+function NavList({ lockedFeatures, badges, onNavigate }: Props & { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav className="grid gap-0.5" aria-label="Hauptnavigation">
+      {NAV_ITEMS.map((item) => {
+        const Icon = ICONS[item.icon as keyof typeof ICONS];
+        const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
+        const locked = item.feature && lockedFeatures.includes(item.feature);
+        const badge = badges[item.href];
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors md:py-2",
+              active ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5 hover:text-white",
+            )}
+          >
+            <Icon className="size-4 shrink-0" />
+            <span className="flex-1">{item.label}</span>
+            {locked && <Lock className="size-3.5 text-white/40" aria-label="Nicht im Tarif enthalten" />}
+            {!!badge && <span className="rounded-full bg-highlight px-1.5 text-xs font-semibold text-navy-950">{badge > 99 ? "99+" : badge}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function SidebarNav(props: Props) {
+  return (
+    <aside className="hidden w-64 shrink-0 flex-col gap-6 bg-navy-900 px-3 py-5 lg:flex">
+      <div className="px-3">
+        <Logo inverted href="/dashboard" />
+      </div>
+      <NavList {...props} />
+    </aside>
+  );
+}
+
+export function MobileNav(props: Props) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+  return (
+    <div className="lg:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex size-10 items-center justify-center rounded-md hover:bg-muted"
+        aria-label="Menü öffnen"
+        aria-expanded={open}
+      >
+        <Menu className="size-5" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-navy-950/50" onClick={() => setOpen(false)} />
+          <div className="relative flex w-72 max-w-[85vw] flex-col gap-6 overflow-y-auto bg-navy-900 px-3 py-5 animate-fade-up">
+            <div className="flex items-center justify-between px-3">
+              <Logo inverted href="/dashboard" />
+              <button type="button" onClick={() => setOpen(false)} className="text-white/70 hover:text-white" aria-label="Menü schließen">
+                <X className="size-5" />
+              </button>
+            </div>
+            <NavList {...props} onNavigate={() => setOpen(false)} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

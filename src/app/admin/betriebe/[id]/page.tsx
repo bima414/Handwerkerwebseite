@@ -1,0 +1,145 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth/dal";
+import { createServiceClient } from "@/lib/supabase/service";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
+import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
+import { unsuspendBusiness } from "../../actions";
+import { SubscriptionForm, SuspendForm } from "../../forms";
+
+export const metadata = { title: "Betrieb" };
+
+export default async function AdminBetrieb({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const db = createServiceClient();
+  const since30 = daysAgoIso(30);
+  const [{ data: b }, { data: sub }, { data: plans }, leads, convs, customers, { data: ai }, { data: activity }, { data: members }] = await Promise.all([
+    db.from("businesses").select("*").eq("id", id).maybeSingle(),
+    db.from("subscriptions").select("*").eq("business_id", id).maybeSingle(),
+    db.from("plans").select("id, name").order("sort_order"),
+    db.from("leads").select("id", { count: "exact", head: true }).eq("business_id", id),
+    db.from("conversations").select("id", { count: "exact", head: true }).eq("business_id", id).gte("created_at", since30),
+    db.from("customers").select("id", { count: "exact", head: true }).eq("business_id", id),
+    db.from("ai_usage").select("input_tokens, output_tokens, outcome").eq("business_id", id).gte("created_at", since30).limit(50_000),
+    db.from("activity_logs").select("id, action, actor_type, created_at").eq("business_id", id).order("created_at", { ascending: false }).limit(20),
+    db.from("business_members").select("role, user:users(full_name)").eq("business_id", id),
+  ]);
+  if (!b) notFound();
+  const tokens = (ai ?? []).reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
+
+  return (
+    <>
+      <Link href="/admin/betriebe" className="text-sm text-muted-foreground hover:text-foreground">
+        ← Alle Betriebe
+      </Link>
+      <div className="mt-2 mb-6 flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold">{b.name}</h1>
+        <Badge variant={b.status === "active" ? "success" : "danger"}>{b.status === "active" ? "Aktiv" : "Gesperrt"}</Badge>
+      </div>
+      <p className="mb-6 rounded-lg bg-info-soft px-4 py-2 text-xs text-navy-900">
+        Datenschutz: Der Admin-Bereich zeigt nur Betriebs- und Nutzungsdaten, keine Chat- oder Kundeninhalte. Jede Änderung wird protokolliert.
+      </p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Stammdaten</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-[140px_1fr] gap-y-1 text-sm">
+            <span className="text-muted-foreground">Ansprechpartner</span>
+            <span>{b.contact_name}</span>
+            <span className="text-muted-foreground">E-Mail</span>
+            <span>{b.email}</span>
+            <span className="text-muted-foreground">Telefon</span>
+            <span>{b.phone}</span>
+            <span className="text-muted-foreground">Adresse</span>
+            <span>
+              {b.street}, {b.postal_code} {b.city}
+            </span>
+            <span className="text-muted-foreground">Öffentliche ID</span>
+            <span className="font-mono text-xs">{b.public_id}</span>
+            <span className="text-muted-foreground">Registriert</span>
+            <span>{formatDate(b.created_at)}</span>
+            <span className="text-muted-foreground">Mitglieder</span>
+            <span>{(members ?? []).map((m) => `${m.user?.full_name ?? "?"} (${m.role})`).join(", ")}</span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Nutzung</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-3 text-sm">
+            <div>
+              <p className="text-muted-foreground">Anfragen gesamt</p>
+              <p className="text-xl font-semibold">{leads.count ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Kunden</p>
+              <p className="text-xl font-semibold">{customers.count ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">Chats (30 Tage)</p>
+              <p className="text-xl font-semibold">{convs.count ?? 0}</p>
+            </div>
+            <div>
+              <p className="text-muted-foreground">KI-Aufrufe (30 Tage)</p>
+              <p className="text-xl font-semibold">{(ai ?? []).length}</p>
+              <p className="text-xs text-muted-foreground">{tokens.toLocaleString("de-DE")} Tokens</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Abonnement</CardTitle>
+            <CardDescription>
+              {sub ? `${sub.plan_id.toUpperCase()} · ${SUBSCRIPTION_STATUS_LABEL[sub.status] ?? sub.status}` : "Kein Abonnement"}
+              {sub?.stripe_subscription_id && " · über Stripe verwaltet (Webhooks überschreiben manuelle Änderungen)"}
+            </CardDescription>
+          </CardHeader>
+          {sub && (
+            <CardContent>
+              <SubscriptionForm id={b.id} plans={plans ?? []} current={sub} />
+            </CardContent>
+          )}
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Sperrung</CardTitle>
+            {b.suspended_reason && <CardDescription>Aktueller Grund: {b.suspended_reason}</CardDescription>}
+          </CardHeader>
+          <CardContent>
+            {b.status === "suspended" ? (
+              <form action={unsuspendBusiness}>
+                <input type="hidden" name="id" value={b.id} />
+                <Button type="submit">Sperre aufheben</Button>
+              </form>
+            ) : (
+              <SuspendForm id={b.id} />
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Aktivität</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y text-sm">
+              {(activity ?? []).map((a) => (
+                <li key={a.id} className="flex justify-between gap-2 py-1.5">
+                  <span className="font-mono text-xs">{a.action}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {a.actor_type} · {formatDateTime(a.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}

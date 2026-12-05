@@ -1,0 +1,230 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CalendarDays, Lock } from "lucide-react";
+import { requireBusiness } from "@/lib/auth/dal";
+import { createClient } from "@/lib/supabase/server";
+import { PageHeader, EmptyState } from "@/components/dashboard/page-header";
+import { AppointmentStatusBadge } from "@/components/dashboard/status-badge";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { formatDate, formatTime, formatWeekday, TIMEZONE } from "@/lib/format";
+import { formatInTimeZone } from "date-fns-tz";
+import { setAppointmentStatus, deleteTimeOff } from "./actions";
+import { AppointmentForm, RulesForm, TimeOffForm } from "./forms";
+
+export const metadata: Metadata = { title: "Termine" };
+
+type Search = Promise<{ anfrage?: string; ansicht?: string }>;
+
+function StatusButton({ id, status, label, variant = "outline" }: { id: string; status: string; label: string; variant?: "outline" | "default" | "ghost" }) {
+  return (
+    <form action={setAppointmentStatus}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="status" value={status} />
+      <Button type="submit" size="sm" variant={variant}>
+        {label}
+      </Button>
+    </form>
+  );
+}
+
+export default async function TerminePage({ searchParams }: { searchParams: Search }) {
+  const ctx = await requireBusiness();
+  if (!ctx.can("appointments")) {
+    return (
+      <>
+        <PageHeader title="Termine" />
+        <EmptyState icon={<Lock />} title="Der Terminassistent ist ab Tarif Pro enthalten">
+          <Button asChild className="mt-3">
+            <Link href="/dashboard/abonnement">Tarif ansehen</Link>
+          </Button>
+        </EmptyState>
+      </>
+    );
+  }
+  const { anfrage, ansicht } = await searchParams;
+  const past = ansicht === "erledigt";
+  const canManage = ctx.role === "owner" || ctx.role === "admin";
+  const supabase = await createClient();
+  const nowIso = new Date().toISOString();
+
+  let query = supabase
+    .from("appointments")
+    .select("id, title, starts_at, ends_at, status, location, notes, source, lead:leads(id, customer_name, phone)")
+    .eq("business_id", ctx.business.id);
+  query = past
+    ? query.lt("starts_at", nowIso).order("starts_at", { ascending: false })
+    : query.gte("ends_at", nowIso).in("status", ["requested", "confirmed"]).order("starts_at", { ascending: true });
+  const [{ data: appointments }, { data: settings }, { data: timeOff }, { data: lead }, { data: google }] = await Promise.all([
+    query.limit(200),
+    supabase.from("business_settings").select("*").eq("business_id", ctx.business.id).single(),
+    supabase.from("time_off").select("id, starts_at, ends_at, reason").eq("business_id", ctx.business.id).gte("ends_at", nowIso).order("starts_at"),
+    anfrage
+      ? supabase.from("leads").select("id, concern, customer_name").eq("id", anfrage).eq("business_id", ctx.business.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.from("integrations").select("status, connected_at").eq("business_id", ctx.business.id).eq("provider", "google_calendar").maybeSingle(),
+  ]);
+
+  const groups = new Map<string, NonNullable<typeof appointments>>();
+  for (const a of appointments ?? []) {
+    const key = formatInTimeZone(a.starts_at, TIMEZONE, "yyyy-MM-dd");
+    groups.set(key, [...(groups.get(key) ?? []), a]);
+  }
+  const requested = (appointments ?? []).filter((a) => a.status === "requested").length;
+  const googleConnected = google?.status === "connected";
+
+  return (
+    <>
+      <PageHeader
+        title="Termine"
+        description="Alle Zeiten in deutscher Zeit (Europe/Berlin). Überschneidungen inkl. Pufferzeit verhindert die Datenbank."
+        actions={
+          <div className="flex rounded-lg border p-0.5 text-sm">
+            <Link href="/dashboard/termine" className={`rounded-md px-3 py-1 ${!past ? "bg-secondary font-medium" : ""}`}>
+              Anstehend
+            </Link>
+            <Link href="/dashboard/termine?ansicht=erledigt" className={`rounded-md px-3 py-1 ${past ? "bg-secondary font-medium" : ""}`}>
+              Vergangen
+            </Link>
+          </div>
+        }
+      />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          {!past && requested > 0 && (
+            <p className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
+              {requested === 1 ? "1 Terminwunsch wartet" : `${requested} Terminwünsche warten`} auf Ihre Bestätigung.
+            </p>
+          )}
+          {groups.size === 0 ? (
+            <EmptyState icon={<CalendarDays />} title={past ? "Keine vergangenen Termine" : "Keine anstehenden Termine"}>
+              {!past && "Terminwünsche aus dem Website-Chat und manuell eingetragene Termine erscheinen hier."}
+            </EmptyState>
+          ) : (
+            [...groups.entries()].map(([day, items]) => (
+              <section key={day}>
+                <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{formatWeekday(items[0].starts_at)}</h2>
+                <div className="space-y-2">
+                  {items.map((a) => (
+                    <Card key={a.id} className="py-4">
+                      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium tabular-nums">
+                              {formatTime(a.starts_at)}–{formatTime(a.ends_at)}
+                            </span>
+                            <AppointmentStatusBadge status={a.status} />
+                            {a.source === "widget" && <Badge variant="outline">Website-Chat</Badge>}
+                          </div>
+                          <p className="mt-1 truncate">{a.title}</p>
+                          <p className="text-sm text-muted-foreground">
+                            {a.lead ? (
+                              <Link href={`/dashboard/anfragen/${a.lead.id}`} className="underline-offset-2 hover:underline">
+                                {a.lead.customer_name}
+                              </Link>
+                            ) : null}
+                            {a.lead?.phone ? ` · ${a.lead.phone}` : ""}
+                            {a.location ? ` · ${a.location}` : ""}
+                          </p>
+                          {a.notes && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{a.notes}</p>}
+                        </div>
+                        {!past && (
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            {a.status === "requested" && <StatusButton id={a.id} status="confirmed" label="Bestätigen" variant="default" />}
+                            {a.status === "confirmed" && new Date(a.starts_at) < new Date() && <StatusButton id={a.id} status="completed" label="Erledigt" />}
+                            <StatusButton id={a.id} status="canceled" label={a.status === "requested" ? "Ablehnen" : "Absagen"} variant="ghost" />
+                          </div>
+                        )}
+                        {past && a.status === "confirmed" && <StatusButton id={a.id} status="completed" label="Als erledigt markieren" />}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </section>
+            ))
+          )}
+          {!past && (
+            <p className="text-xs text-muted-foreground">
+              Hinweis: Bestätigungen und Absagen werden hier gespeichert. Eine automatische Benachrichtigung des Kunden per E-Mail/SMS ist noch nicht eingerichtet – bitte informieren Sie den Kunden selbst.
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Termin eintragen</CardTitle>
+              {lead && <CardDescription>Für Anfrage von {lead.customer_name}</CardDescription>}
+            </CardHeader>
+            <CardContent>
+              <AppointmentForm lead={lead ? { id: lead.id, title: `${lead.customer_name}: ${lead.concern}`.slice(0, 200) } : undefined} defaultDuration={settings?.default_appointment_minutes ?? 60} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Abwesenheiten</CardTitle>
+              <CardDescription>Urlaub, Betriebsferien – an diesen Tagen bietet die KI keine Termine an. Gesetzliche Feiertage werden automatisch berücksichtigt.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {(timeOff ?? []).length > 0 && (
+                <ul className="space-y-2 text-sm">
+                  {timeOff!.map((t) => (
+                    <li key={t.id} className="flex items-center justify-between gap-2 rounded-md bg-muted px-3 py-2">
+                      <span>
+                        {formatDate(t.starts_at)} – {formatDate(new Date(new Date(t.ends_at).getTime() - 1))}
+                        {t.reason && <span className="text-muted-foreground"> · {t.reason}</span>}
+                      </span>
+                      {canManage && (
+                        <form action={deleteTimeOff}>
+                          <input type="hidden" name="id" value={t.id} />
+                          <Button type="submit" size="sm" variant="ghost" aria-label="Abwesenheit löschen">
+                            Löschen
+                          </Button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canManage ? <TimeOffForm /> : <p className="text-sm text-muted-foreground">Nur Inhaber und Administratoren können Abwesenheiten pflegen.</p>}
+            </CardContent>
+          </Card>
+
+          {canManage && settings && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Terminregeln</CardTitle>
+                <CardDescription>
+                  Arbeitszeiten pflegen Sie unter{" "}
+                  <Link href="/dashboard/einstellungen" className="underline">
+                    Einstellungen
+                  </Link>
+                  .
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RulesForm values={settings} />
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center justify-between gap-2">
+                Google Kalender
+                <Badge variant={googleConnected ? "success" : "outline"}>{googleConnected ? "Verbunden" : "Nicht verbunden"}</Badge>
+              </CardTitle>
+              <CardDescription>
+                {googleConnected
+                  ? "Termine werden mit Ihrem Google Kalender abgeglichen."
+                  : "Die Synchronisation ist technisch vorbereitet, aber noch nicht eingerichtet. Dafür wird eine Google-OAuth-App benötigt. Bis dahin gilt ausschließlich der HandwerkAI-Kalender."}
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
