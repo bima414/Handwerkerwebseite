@@ -15,6 +15,7 @@ export function getStripe(): Stripe | null {
 const ENV_PRICE: Record<string, string | undefined> = {
   basic: process.env.STRIPE_PRICE_BASIC,
   pro: process.env.STRIPE_PRICE_PRO,
+  premium: process.env.STRIPE_PRICE_PREMIUM,
 };
 
 /** Preis-ID eines Tarifs: zuerst aus der Tabelle plans, sonst aus der Umgebung. */

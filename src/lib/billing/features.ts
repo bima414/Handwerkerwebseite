@@ -12,8 +12,8 @@ export const FEATURES = {
   advanced_ai: "Erweiterte KI-Konfiguration",
   offers: "Angebote",
   invoices: "Rechnungen",
-  integrations: "Individuelle Integrationen",
-  priority_support: "Persönlicher Support",
+  integrations: "Anbindung an Ihre Software (auf Anfrage)",
+  priority_support: "Bevorzugter Support",
 } as const;
 
 export type Feature = keyof typeof FEATURES;

@@ -43,7 +43,7 @@ export function ContactForm({ topic }: { topic?: string }) {
         <NativeSelect id="topic" name="topic" defaultValue={topic && ["demo", "premium", "datenschutz"].includes(topic) ? topic : "allgemein"}>
           <option value="allgemein">Allgemeine Frage</option>
           <option value="demo">Persönliche Demo</option>
-          <option value="premium">Premium-Tarif / individuelles Angebot</option>
+          <option value="premium">Premium / Anbindung an eigene Software</option>
           <option value="datenschutz">Datenschutz</option>
         </NativeSelect>
       </Field>

@@ -30,7 +30,7 @@ export async function startCheckout(_prev: FormState, formData: FormData): Promi
   requireRole(ctx, ["owner"]);
   const stripe = getStripe();
   if (!stripe) return { error: "Die Zahlungsabwicklung ist noch nicht eingerichtet." };
-  const planId = z.enum(["basic", "pro"]).safeParse(formData.get("plan"));
+  const planId = z.enum(["basic", "pro", "premium"]).safeParse(formData.get("plan"));
   if (!planId.success) return { error: "Ungültiger Tarif." };
   const sub = ctx.subscription;
   if (sub?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(sub.status)) {

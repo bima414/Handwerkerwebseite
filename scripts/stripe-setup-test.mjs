@@ -21,6 +21,7 @@ if (!/^(sk|rk)_test_/.test(key)) {
 const PLANS = [
   { id: "basic", name: "HandwerkAI Basic", cents: 4900 },
   { id: "pro", name: "HandwerkAI Pro", cents: 9900 },
+  { id: "premium", name: "HandwerkAI Premium", cents: 14900 },
 ];
 
 const WEBHOOK_EVENTS = [
@@ -78,6 +79,7 @@ if (baseUrl) {
 console.log("\nFür Vercel (Umgebung Preview/Staging):");
 console.log(`STRIPE_PRICE_BASIC=${out.basic}`);
 console.log(`STRIPE_PRICE_PRO=${out.pro}`);
+console.log(`STRIPE_PRICE_PREMIUM=${out.premium}`);
 if (webhookSecret) console.log(`STRIPE_WEBHOOK_SECRET=${webhookSecret}`);
 console.log("\nOder per SQL in Supabase:");
 for (const [id, priceId] of Object.entries(out)) {

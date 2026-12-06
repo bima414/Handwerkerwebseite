@@ -10,9 +10,10 @@ test("Startseite zeigt Kernbotschaft und Handlungsaufforderungen", async ({ page
 
 test("Preisseite lädt Tarife aus der Datenbank", async ({ page }) => {
   await page.goto("/preise");
-  await expect(page.getByText("49,00 €")).toBeVisible();
-  await expect(page.getByText("99,00 €")).toBeVisible();
-  await expect(page.getByText("Individuell", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^49,00\s€/)).toBeVisible();
+  await expect(page.getByText(/^99,00\s€/)).toBeVisible();
+  await expect(page.getByText(/^149,00\s€/)).toBeVisible();
+  await expect(page.getByText("Individuell", { exact: true })).toHaveCount(0);
 });
 
 test("Rechtstexte sind als ungeprüfter Entwurf gekennzeichnet", async ({ page }) => {

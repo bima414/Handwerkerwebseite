@@ -33,14 +33,14 @@ Hinweis: Projekte im Free-Tarif werden nach einer Woche ohne Aktivität pausiert
 
 ## 2. Stripe (Testmodus)
 
-Das Skript legt die Tarife Basic (49 €) und Pro (99 €) als Monatspreise an und registriert den Webhook. Es bricht mit einem Live-Schlüssel ab und kann gefahrlos mehrfach laufen.
+Das Skript legt die Tarife Basic (49 €), Pro (99 €) und Premium (149 €) als Monatspreise an und registriert den Webhook. Es bricht mit einem Live-Schlüssel ab und kann gefahrlos mehrfach laufen.
 
 ```
 npm ci
 STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup-test.mjs https://<staging-adresse>
 ```
 
-Die Ausgabe enthält `STRIPE_PRICE_BASIC`, `STRIPE_PRICE_PRO` und beim ersten Lauf `STRIPE_WEBHOOK_SECRET`. Premium hat keinen festen Preis und bekommt kein Stripe-Produkt.
+Die Ausgabe enthält `STRIPE_PRICE_BASIC`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_PREMIUM` und beim ersten Lauf `STRIPE_WEBHOOK_SECRET`.
 
 Ohne feste Staging-Adresse das Skript zuerst ohne URL laufen lassen und den Webhook nach Schritt 3 mit URL nachholen.
 
@@ -57,7 +57,7 @@ Ohne feste Staging-Adresse das Skript zuerst ohne URL laufen lassen und den Webh
    | `SUPABASE_SERVICE_ROLE_KEY` | aus Supabase (geheim) |
    | `STRIPE_SECRET_KEY` | `sk_test_…` |
    | `STRIPE_WEBHOOK_SECRET` | aus dem Skript |
-   | `STRIPE_PRICE_BASIC`, `STRIPE_PRICE_PRO` | aus dem Skript |
+   | `STRIPE_PRICE_BASIC`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_PREMIUM` | aus dem Skript |
    | `RATE_LIMIT_SALT`, `CRON_SECRET` | je `openssl rand -hex 32` |
    | `AI_PROVIDER` | `disabled` (oder `anthropic` mit `ANTHROPIC_API_KEY`) |
 
