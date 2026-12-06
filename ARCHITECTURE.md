@@ -55,18 +55,32 @@ getroffenen technischen Entscheidungen (ADRs am Ende).
   Mitgliedschaft, Einstellungen und 14-tägige Testphase entstehen in einer Transaktion.
 * **Rollen**: `owner`, `admin`, `staff`. Konfiguration (Leistungen, Wissensbasis, Einstellungen)
   dürfen nur `owner`/`admin` ändern; CRM-Daten bearbeiten alle Mitglieder; Löschen nur `owner`/`admin`.
+* **Mitgliedschaften** entstehen nur über `create_business`. Clients dürfen keine Zeilen in
+  `business_members` anlegen (sonst könnte ein Inhaber fremde Nutzer eintragen und deren Profil lesen);
+  Einladungen mit Zustimmung des Eingeladenen folgen.
+* **Härtung**: FORCE RLS auf allen Tabellen; `anon`/`authenticated` haben kein TRUNCATE, TRIGGER oder
+  REFERENCES (TRUNCATE ignoriert RLS).
 * **Unveränderliche Daten**: Abonnements, Integrationsstatus und Kundenbewertungen können vom Betrieb
   nicht verändert werden (nur Server/Service-Role).
 
-Die Mandantentrennung ist durch `tests/db/tenant-isolation.test.ts` gegen eine echte Datenbank mit echten
-JWTs abgesichert.
+Die Mandantentrennung ist gegen eine echte Datenbank mit echten JWTs abgesichert:
+`tests/db/tenant-isolation.test.ts` (Fachfälle), `tests/db/tenant-matrix.test.ts` (Lesen, Ändern, Löschen, Anlegen
+für jede Tabelle mit `business_id`) und `tests/db/rls-catalog.test.ts` (Katalog: RLS/FORCE RLS überall, Rechte von
+`anon`/`authenticated`, SECURITY-DEFINER-Funktionen, Vollständigkeit der Tabellenliste). Wo der Service-Role-Client
+(umgeht RLS) verwendet werden darf, legt `tests/unit/service-role-allowlist.test.ts` fest.
+
+Nutzer-Verweise in Mandantentabellen (`assigned_to`, `created_by`, `approved_by`, `author_id`, `taken_over_by`,
+`notifications.user_id`) prüft der Trigger `private.enforce_member_refs`: Eingetragen werden darf nur ein Mitglied
+desselben Betriebs. Ohne ihn verriet der Fremdschlüssel, ob eine beliebige Nutzer-UUID existiert. Ein Katalogtest
+schlägt fehl, wenn eine neue Spalte auf `public.users` zeigt, ohne vom Trigger abgedeckt zu sein.
 
 ### Zugriffswege
 
 | Weg | Client | Schutz |
 | --- | --- | --- |
 | Dashboard | Supabase-Client mit Nutzer-JWT (Cookies via `@supabase/ssr`) | RLS |
-| Widget / Feedback-Link (öffentlich) | Service-Role, **nur** in `src/lib/widget` bzw. Feedback-Handler | Explizite Filterung auf die über `public_id` aufgelöste `business_id`, Rate Limit, Zod-Validierung, Token-Hashes |
+| Widget (öffentlich) | Service-Role, aber nur Aufrufe der Datenbankfunktionen `widget_*` (keine direkten Tabellenzugriffe, per Test erzwungen) | Jede Funktion löst den Betrieb selbst über `public_id` auf und prüft Unterhaltung und Token-Hash selbst; Funktionen nur für `service_role` ausführbar; dazu Rate Limit, Zod-Validierung |
+| Feedback-Link (öffentlich) | Service-Role, nur im Feedback-Handler | Explizite Filterung über den Token-Hash, Rate Limit, Zod-Validierung |
 | Stripe-Webhook | Service-Role | Signaturprüfung, Idempotenz über `stripe_events` |
 | Admin-Bereich | Service-Role nach Prüfung `platform_admins` | Separate Prüfung bei jeder Anfrage, Audit-Log |
 
@@ -78,10 +92,30 @@ nicht in Client-Bundles gelangen.
 * Supabase Auth (E-Mail + Passwort, Mindestlänge 10, Buchstaben+Ziffern).
 * Sitzung in HttpOnly-Cookies (`@supabase/ssr`); `src/proxy.ts` (Next.js 16 „Proxy“, ehem. Middleware)
   erneuert Tokens und leitet unangemeldete Nutzer von `/dashboard`, `/onboarding`, `/admin` um.
-* Autorisierung findet **nicht** im Proxy statt, sondern im Data Access Layer (`src/lib/auth`) mit
-  `supabase.auth.getUser()` (serverseitig validiertes JWT) und zusätzlich in RLS.
-* Plattform-Admins: Eintrag in `platform_admins` (nur per SQL/Service-Role setzbar). Für Produktion ist
-  MFA (Supabase TOTP, AAL2) für Admins vorgesehen (siehe ROADMAP).
+* Autorisierung findet im Data Access Layer (`src/lib/auth`) mit `supabase.auth.getUser()` (serverseitig
+  validiertes JWT) und zusätzlich in RLS statt. Einzige Ausnahme ist der Admin-Bereich (siehe unten), den der
+  Proxy zusätzlich mit 403 abweist.
+* Plattform-Admins: Eintrag in `platform_admins` (nur per SQL/Service-Role setzbar).
+
+### Zwei-Faktor-Pflicht für Plattform-Admins
+
+* Supabase-Auth-MFA mit TOTP (Authenticator-App). Erst nach dem zweiten Faktor trägt das JWT `aal = aal2`.
+* `src/lib/auth/admin-access.ts` prüft Admin-Eintrag und `aal2` (`getClaims()`). Der Proxy antwortet auf jede
+  Anfrage unter `/admin` (auch Server Actions) mit **403**, wenn eins davon fehlt; `requireAdmin()` prüft
+  dasselbe in jedem Layout, jeder Seite und jeder Action noch einmal.
+* `/mfa`: Einrichtung (QR-Code), Bestätigung bei der Anmeldung, Wiederherstellungscodes. Admins werden nach dem
+  Passwort direkt dorthin geleitet.
+* Supabase Auth selbst verweigert mit nur `aal1`: weiteren Faktor einrichten, Faktor entfernen, Passwort oder
+  E-Mail ändern. Die Sitzung aus dem Passwort-Zurücksetzen-Link ist `aal1`; `/passwort-neu` verlangt deshalb
+  zuerst den Code. Der Reset umgeht den zweiten Faktor nicht (getestet).
+* Wiederherstellungscodes: 10 Stück à 50 Bit, nur als scrypt-Hash in `mfa_recovery_codes` (nur Service-Role),
+  einmal einlösbar (atomares Update). Einlösen entfernt alle Faktoren; danach muss sofort ein neuer eingerichtet
+  werden, bis dahin bleibt der Admin-Bereich gesperrt.
+* Fehlversuche: Supabase begrenzt die MFA-Prüfung gehostet nur pro IP (15/min). Der MFA-Verification-Hook
+  `public.hook_mfa_verification_attempt` lehnt nach 5 Fehlversuchen pro Nutzer in 15 Minuten jeden weiteren
+  Versuch ab (auch mit richtigem Code) und meldet alle Sitzungen ab. **Gehostet erst ab Supabase Teams
+  aktivierbar** (Authentication → Hooks); lokal immer aktiv. Ein zusätzliches App-Limit (5/15 min pro Nutzer)
+  greift nur für Anfragen über die App.
 
 ## 5. KI-Mitarbeiter
 
@@ -182,7 +216,8 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 | --- | --- |
 | SQL-Injection | Nur parametrisierte Abfragen über Supabase/PostgREST; keine String-SQL im App-Code |
 | XSS | React-Escaping; Widget setzt Text ausschließlich über `textContent` |
-| Clickjacking | `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'` für alle App-Seiten (eine vollständige Script-CSP mit Nonces ist geplant) |
+| Clickjacking | `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'` für alle App-Seiten |
+| Content Security Policy | Derzeit **Report-Only** (siehe 9a) |
 | CSRF | Server Actions (Origin-Prüfung durch Next.js); Widget-API ohne Cookies |
 | Rate Limiting | `public.rate_limit_hit` (Postgres), Login über Supabase-Auth-Limits |
 | Sitzungen | HttpOnly-Cookies, Token-Rotation, serverseitige Validierung mit `getUser()` |
@@ -193,6 +228,20 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 | Löschung | Einzelne Kunden inkl. Anfragen löschbar (Kundenansicht); Kontolöschung über Support-Ticket (Self-Service geplant) |
 | Verschlüsselung | TLS (Vercel/Supabase), Verschlüsselung at rest durch Supabase |
 | Hosting | Supabase-Projekt in EU-Region (Frankfurt) anlegen; AV-Verträge mit Supabase, Vercel, Stripe, LLM-Anbieter abschließen |
+
+### 9a. Content Security Policy
+
+* `src/proxy.ts` erzeugt pro Antwort eine Nonce (128 Bit) und setzt `Content-Security-Policy-Report-Only`
+  (`src/lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, `style-src 'self' 'nonce-…'`,
+  `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`; kein `'unsafe-inline'`/`'unsafe-eval'`.
+  Next.js liest die Nonce aus dem Request-Header und setzt sie an alle eigenen Skripte und Stylesheets.
+* Damit jede Antwort eine eigene Nonce bekommt, rendert das Root-Layout jede Seite dynamisch (`connection()`);
+  HTML wird nicht mehr statisch vorgerendert oder im CDN gecacht.
+* Verstöße gehen an `/api/csp-report` (report-uri und Reporting API), werden ohne Query-Strings und Token im
+  Fehlerprotokoll (`error_logs`, source `csp`) abgelegt und sind im Admin-Bereich unter „Fehlerprotokoll“ sichtbar.
+* Zod läuft `jitless` (`src/lib/zod.ts`), weil Zod 4 sonst per `new Function` prüft, ob eval erlaubt ist.
+* Umstellung auf die erzwungene CSP erst nach Auswertung der Berichte und nach Freigabe.
+* `HSTS`, `X-Content-Type-Options: nosniff` und `Referrer-Policy` gelten für jede Antwort (`next.config.ts`).
 
 Rechtstexte (Impressum, Datenschutz, AGB) sind **Entwürfe** und als solche gekennzeichnet; sie müssen
 vor dem Livegang anwaltlich geprüft werden.

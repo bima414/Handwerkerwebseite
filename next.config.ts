@@ -21,13 +21,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // App-Seiten dürfen nicht in fremde Seiten eingebettet werden (Clickjacking-Schutz).
-        source: "/((?!api/widget|widget.js|feedback).*)",
-        headers: [...securityHeaders, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
+        // Grundschutz für jede Antwort (Seiten, API, statische Dateien, Widget).
+        source: "/:path*",
+        headers: securityHeaders,
       },
       {
-        source: "/(api/widget.*|widget.js)",
-        headers: securityHeaders,
+        // App-Seiten dürfen nicht in fremde Seiten eingebettet werden (Clickjacking-Schutz).
+        source: "/((?!api/widget|widget.js|feedback).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }],
       },
     ];
   },

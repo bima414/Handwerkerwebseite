@@ -11,8 +11,8 @@ export async function POST(req: NextRequest) {
     const body = contactSchema.parse(await readJson(req));
     await limit(req, `contact:${body.business}`, 5, 3600);
     const wb = await businessFor(req, body.business);
-    await authorizeConversation(wb, body.conversation, req.headers.get("x-widget-token"));
-    const leadId = await createLeadFromConversation(wb, body.conversation, body);
+    const conv = await authorizeConversation(wb, body.conversation, req.headers.get("x-widget-token"));
+    const leadId = await createLeadFromConversation(wb, conv, body);
     return json({ ok: true, lead: leadId }, 201);
   });
 }

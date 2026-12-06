@@ -6,7 +6,8 @@
 -- Wer welche Zeile sieht, regeln weiterhin die RLS-Policies. Hier werden nur die Rechte gesetzt,
 -- die lokal schon galten (ohne TRUNCATE, das RLS umgehen würde).
 
--- Angemeldete Nutzer: alle Mandantentabellen. contact_requests bleibt gesperrt (nur Service-Role),
+-- Angemeldete Nutzer: alle Mandantentabellen. contact_requests und mfa_recovery_codes bleiben
+-- gesperrt (nur Service-Role),
 -- businesses darf nur spaltenweise geändert werden (siehe 20261204000300_rls.sql).
 grant select, insert, delete on
   public.activity_logs, public.ai_usage, public.appointments, public.business_members,
@@ -26,7 +27,8 @@ grant update on
   public.subscriptions, public.support_tickets, public.time_off, public.users
   to authenticated;
 
--- Service-Role (Widget-API, Webhooks, Cron, Admin): alle Tabellen. Sie umgeht RLS ohnehin.
+-- Service-Role (Widget-API, Webhooks, Cron, Admin): alle Tabellen, auch mfa_recovery_codes und
+-- contact_requests. Sie umgeht RLS ohnehin.
 grant select, insert, update, delete on all tables in schema public to service_role;
 
 grant usage, select on all sequences in schema public to authenticated, service_role;

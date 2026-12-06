@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { fromZonedTime } from "date-fns-tz";
 import { requireBusiness, requireRole, type BusinessContext } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";

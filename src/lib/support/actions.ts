@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getBusinessContext } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
