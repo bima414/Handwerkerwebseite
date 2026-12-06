@@ -106,7 +106,7 @@ Die `data-business-id` ist öffentlich und kein Geheimnis. Welcher Betrieb dahin
 | Befehl | Inhalt |
 | --- | --- |
 | `npm test` | Unit-Tests: Verfügbarkeiten, Feiertage, Guardrails, Prompt, Summen |
-| `npm run test:db` | Gegen die lokale Supabase: RLS und Mandantentrennung, Rollen, Doppelbuchung, Feedback-Integrität, Angebots-/Rechnungsfreigabe, Widget-API, Stripe-Webhooks, Cron |
+| `npm run test:db` | Gegen die lokale Supabase: RLS und Mandantentrennung (alle Tabellen, Katalogprüfung; DB-Verbindung über `SUPABASE_DB_URL`, Standard lokal Port 54322), Rollen, Doppelbuchung, Feedback-Integrität, Angebots-/Rechnungsfreigabe, Widget-API, Stripe-Webhooks, Cron |
 | `npm run test:e2e` | Playwright gegen den Produktionsbuild (vorher `npm run build`): Registrierung → Onboarding → Dashboard, Login/Logout, Passwort vergessen, Anfragen, Mandantentrennung in der Oberfläche, Admin-Schutz, Widget auf fremder Website, Mobilansicht |
 | `npm run test:all` | Alles inklusive Typecheck, Lint und Build |
 

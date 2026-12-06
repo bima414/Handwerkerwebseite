@@ -5,6 +5,7 @@ import { serverEnv } from "@/lib/env";
 import { logError } from "@/lib/audit";
 import { notificationEmailContent } from "./content";
 import { emailConfigured, sendEmail } from "./send";
+import { feedbackEmailContent } from "@/lib/reviews";
 
 const MAX_ATTEMPTS = 5;
 /** Wartezeit vor dem nächsten Versuch: 1, 5, 30, 120 Minuten. */
@@ -77,4 +78,35 @@ export function scheduleEmailOutbox() {
   } catch {
     // kein Request-Kontext
   }
+}
+
+/**
+ * Versendet die Bewertungsbitte über Scaleway und protokolliert den Versuch in email_outbox.
+ * Der Inhalt (mit Einmal-Link) wird nicht gespeichert, daher gibt es hier keine spätere Wiederholung.
+ */
+export async function sendFeedbackEmail(p: { businessId: string; feedbackId: string; to: string; businessName: string; replyTo: string | null; link: string }) {
+  const db = createServiceClient();
+  const { data: log } = await db
+    .from("email_outbox")
+    .insert({ business_id: p.businessId, kind: "feedback_request", feedback_id: p.feedbackId, status: "sending", attempts: 1, locked_at: new Date().toISOString() })
+    .select("id")
+    .single();
+  const result = await sendEmail({
+    to: { email: p.to },
+    fromName: p.businessName,
+    replyTo: p.replyTo ?? undefined,
+    ...feedbackEmailContent({ businessName: p.businessName, link: p.link }),
+  });
+  if (log) {
+    await db
+      .from("email_outbox")
+      .update(
+        result.ok
+          ? { status: "sent", sent_at: new Date().toISOString(), provider_message_id: result.messageId, locked_at: null }
+          : { status: "failed", last_error: result.error, locked_at: null },
+      )
+      .eq("id", log.id);
+  }
+  if (!result.ok) await logError("email.feedback", result.error, { feedback_id: p.feedbackId }, p.businessId);
+  return result;
 }

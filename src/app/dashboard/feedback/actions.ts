@@ -6,12 +6,11 @@ import { createClient } from "@/lib/supabase/server";
 import { randomToken, sha256 } from "@/lib/security";
 import { serverEnv } from "@/lib/env";
 import { logActivity } from "@/lib/audit";
-import { canEmailFeedbackRequest, feedbackEmailContent, feedbackMailto, googleReviewUrlSchema } from "@/lib/reviews";
-import { emailConfigured, sendEmail } from "@/lib/email/send";
-import { createServiceClient } from "@/lib/supabase/service";
-import { logError } from "@/lib/audit";
+import { canEmailFeedbackRequest, feedbackMailto, googleReviewUrlSchema } from "@/lib/reviews";
+import { emailConfigured } from "@/lib/email/send";
+import { sendFeedbackEmail } from "@/lib/email/outbox";
 import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type FeedbackLinkState = {
   link?: string;
@@ -61,37 +60,6 @@ export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: 
     return { link, mailto: feedbackMailto({ to, businessName: ctx.business.name, link }) };
   }
   return { link, consentMissing: true };
-}
-
-/**
- * Versendet die Bewertungsbitte über Scaleway und protokolliert den Versuch in email_outbox.
- * Der Inhalt (mit Einmal-Link) wird nicht gespeichert, daher gibt es hier keine spätere Wiederholung.
- */
-async function sendFeedbackEmail(p: { businessId: string; feedbackId: string; to: string; businessName: string; replyTo: string | null; link: string }) {
-  const db = createServiceClient();
-  const { data: log } = await db
-    .from("email_outbox")
-    .insert({ business_id: p.businessId, kind: "feedback_request", feedback_id: p.feedbackId, status: "sending", attempts: 1, locked_at: new Date().toISOString() })
-    .select("id")
-    .single();
-  const result = await sendEmail({
-    to: { email: p.to },
-    fromName: p.businessName,
-    replyTo: p.replyTo ?? undefined,
-    ...feedbackEmailContent({ businessName: p.businessName, link: p.link }),
-  });
-  if (log) {
-    await db
-      .from("email_outbox")
-      .update(
-        result.ok
-          ? { status: "sent", sent_at: new Date().toISOString(), provider_message_id: result.messageId, locked_at: null }
-          : { status: "failed", last_error: result.error, locked_at: null },
-      )
-      .eq("id", log.id);
-  }
-  if (!result.ok) await logError("email.feedback", result.error, { feedback_id: p.feedbackId }, p.businessId);
-  return result;
 }
 
 /** Bewertungslink aus dem Google-Unternehmensprofil speichern (nur Inhaber/Administratoren). */

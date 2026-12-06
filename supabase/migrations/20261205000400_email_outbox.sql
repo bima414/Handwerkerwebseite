@@ -35,7 +35,11 @@ create index email_outbox_due_idx on public.email_outbox (next_attempt_at) where
 create index email_outbox_business_idx on public.email_outbox (business_id, created_at desc);
 
 alter table public.email_outbox enable row level security;
+alter table public.email_outbox force row level security;
+-- Lesen ist erlaubt, aber ohne Policy liefert RLS für eingeloggte Nutzer keine Zeile.
+-- Schreiben, Ändern und Löschen nur über die Service-Role.
 revoke all on public.email_outbox from anon, authenticated;
+grant select on public.email_outbox to authenticated;
 
 -- Benachrichtigung -> Warteschlange
 create or replace function private.notification_enqueue_email()
@@ -63,12 +67,12 @@ $$;
 create trigger notifications_enqueue_email after insert on public.notifications
   for each row execute function private.notification_enqueue_email();
 
--- Fällige Einträge atomar reservieren. Hängengebliebene Versuche (> 10 Minuten in "sending")
+-- Fällige Einträge atomar reservieren (nur Service-Role, die RLS ohnehin umgeht). Hängengebliebene Versuche (> 10 Minuten in "sending")
 -- werden erneut vergeben. Nach 5 Versuchen bleibt der Eintrag auf "failed".
 create or replace function public.claim_email_outbox(p_limit integer default 20)
 returns setof public.email_outbox
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin

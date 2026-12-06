@@ -126,8 +126,9 @@ describe("E-Mail-Warteschlange", () => {
   it("ist für eingeloggte Nutzer weder lesbar noch beschreibbar, auch nicht für den eigenen Betrieb", async () => {
     await notify(a, "Geheim");
     const { data: rows, error } = await a.client.from("email_outbox").select("id").eq("business_id", a.businessId);
-    expect(error ?? rows?.length).toBeTruthy();
-    if (!error) expect(rows).toEqual([]);
+    // Lesen ist erlaubt, RLS ohne Policy liefert aber keine Zeile.
+    expect(error).toBeNull();
+    expect(rows).toEqual([]);
     const { error: insertError } = await b.client.from("email_outbox").insert({ business_id: a.businessId, kind: "notification", notification_id: await notify(a, "X") });
     expect(insertError).not.toBeNull();
     const { error: rpcError } = await a.client.rpc("claim_email_outbox", { p_limit: 10 });

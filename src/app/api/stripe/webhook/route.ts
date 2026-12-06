@@ -100,5 +100,6 @@ async function handleTrialCard(stripe: Stripe, session: Stripe.Checkout.Session)
   if (intent.status !== "succeeded" || !fingerprint) throw new Error("Karte nicht bestätigt");
   const { data: result, error } = await db.rpc("start_trial", { p_business_id: businessId, p_card_hash: sha256(`card:${fingerprint}`) });
   if (error) throw error;
+  scheduleEmailOutbox();
   await logSystemActivity({ businessId, actorType: "system", action: "trial.card_checked", entityType: "subscription", metadata: { result } });
 }

@@ -69,6 +69,7 @@ create table private.trial_claims (
   primary key (kind, value_hash)
 );
 alter table private.trial_claims enable row level security;
+alter table private.trial_claims force row level security;
 
 -- Testphase starten, nachdem Stripe eine Karte bestätigt hat. Nur Service-Role (Stripe-Webhook).
 -- Ergebnis: 'started', 'denied_card', 'denied_domain', 'already', 'not_found'.

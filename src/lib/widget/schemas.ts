@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export const publicIdSchema = z.string().regex(/^hw_[a-f0-9]{24}$/);
 export const uuidSchema = z.string().uuid();

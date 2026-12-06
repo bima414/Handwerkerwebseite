@@ -64,13 +64,15 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | KI-Telefonassistent | ⬜ Telefonie-Anbieter nötig |
 | Weitere Branchen (SHK, Maler, Tischler …) | 🟡 Branchenfeld vorhanden; Branchentexte/Vorlagen offen |
 | Mitarbeiter einladen (mehrere Nutzer je Betrieb) | ⬜ Datenmodell vorhanden |
-| MFA (TOTP) für Plattform-Admins erzwingen | ⬜ |
+| MFA (TOTP) für Plattform-Admins erzwingen | 🟡 umgesetzt; Fehlversuch-Hook gehostet erst ab Supabase Teams |
 | Kontolöschung im Self-Service (derzeit per Supportticket) | ⬜ |
-| Vollständige Content-Security-Policy mit Nonces (derzeit Clickjacking-Schutz) | ⬜ |
+| Vollständige Content-Security-Policy mit Nonces | 🟡 als Report-Only aktiv; Umstellung auf erzwungen nach Auswertung |
 
 ## Vor dem produktiven Livegang (Checkliste)
 
 - [ ] Supabase-Projekt in der EU-Region anlegen, Migrationen ausrollen, E-Mail-Bestätigung aktivieren
+- [ ] Supabase: MFA/TOTP aktiviert lassen; MFA-Verification-Hook `hook_mfa_verification_attempt` aktivieren (ab Teams-Plan) oder das Risiko bewusst akzeptieren
+- [ ] Ersten Plattform-Admin per SQL in `platform_admins` eintragen; er richtet beim ersten Login den zweiten Faktor ein
 - [ ] SMTP für Auth-E-Mails in Supabase eintragen (Scaleway TEM, smtp.tem.scaleway.com, siehe EMAIL.md)
 - [ ] Scaleway-Domain verifizieren (SPF, DKIM, DMARC), `EMAIL_PROVIDER=scaleway` setzen
 - [ ] AV-Verträge: Supabase, Vercel, Stripe, LLM-Anbieter, E-Mail-Anbieter
