@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createLinkClient } from "@/lib/supabase/link-client";
 import { z } from "zod";
 import { emailSchema, fieldErrorsFrom, formToObject, passwordSchema, type FormState } from "@/lib/validation/common";
 import { clientIp, hashIp, rateLimit } from "@/lib/security";
@@ -42,11 +43,12 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
 
   const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
-  const { data, error } = await supabase.auth.signUp({
+  // Ohne PKCE, damit der Bestätigungslink auch auf einem anderen Gerät funktioniert (siehe link-client.ts).
+  const { data, error } = await createLinkClient().auth.signUp({
     email: d.email,
     password: d.password,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${origin}/auth/link?next=/onboarding`,
       // Betriebsdaten werden für den Fall der E-Mail-Bestätigung zwischengespeichert und
       // beim ersten Login über create_business angelegt.
       data: {
@@ -77,6 +79,9 @@ export async function register(_prev: FormState, formData: FormData): Promise<Fo
     // E-Mail-Bestätigung aktiv (Produktion)
     redirect("/registrieren/bestaetigen");
   }
+  // Ohne E-Mail-Bestätigung: Sitzung in die Cookies übernehmen.
+  const { error: sessionError } = await supabase.auth.setSession(data.session);
+  if (sessionError) redirect("/login");
 
   const { error: rpcError } = await supabase.rpc("create_business", {
     p_name: d.company_name,
@@ -109,9 +114,9 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const ip = hashIp(clientIp(await headers()));
   if (!(await rateLimit(`pwreset:${ip}`, 5, 3600))) return { error: "Zu viele Anfragen. Bitte versuchen Sie es später erneut." };
-  const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_APP_URL ?? "";
-  await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${origin}/auth/callback?next=/passwort-neu` });
+  // Ohne PKCE, damit der Link auch auf einem anderen Gerät funktioniert (siehe link-client.ts).
+  await createLinkClient().auth.resetPasswordForEmail(parsed.data.email, { redirectTo: `${origin}/auth/link?next=/passwort-neu` });
   return { ok: true, message: "Falls ein Konto mit dieser E-Mail-Adresse besteht, haben wir Ihnen einen Link zum Zurücksetzen gesendet." };
 }
 

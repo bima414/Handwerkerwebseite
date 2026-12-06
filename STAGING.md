@@ -26,9 +26,7 @@ Staging und Produktion teilen sich keine Datenbank und keine Schlüssel. So kann
    * Site URL: die Staging-Adresse von Vercel
    * Redirect URLs: `https://<staging-adresse>/**` und für Preview-Deployments `https://*-<vercel-team>.vercel.app/**`
 4. E-Mail-Bestätigung: Der eingebaute Supabase-Mailversand stellt nur an Mitglieder der Supabase-Organisation zu und ist stark gedrosselt. Für Staging reicht das, wenn alle Tester Mitglied sind. Sonst einen SMTP-Anbieter eintragen (offener Punkt in ROADMAP.md).
-5. E-Mail-Vorlagen unter Authentication → Emails auf das token_hash-Verfahren umstellen, damit der Link auch funktioniert, wenn die Mail-App ihn in einem anderen Browser öffnet:
-   * „Confirm signup“: Link auf `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/onboarding`
-   * „Reset password“: Link auf `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/passwort-neu`
+5. E-Mail-Vorlagen bleiben unverändert. Registrierung und Passwort vergessen fordern den Link ohne PKCE an (`src/lib/supabase/link-client.ts`), deshalb funktioniert er auch, wenn die Mail auf einem anderen Gerät geöffnet wird. Ziel ist `/auth/link`. Supabase lässt die Vorlagen im Free-Tarif ohnehin nur mit eigenem SMTP ändern.
 6. Aus Settings → API die Projekt-URL, den anon key und den service_role key für Vercel kopieren.
 
 Hinweis: Projekte im Free-Tarif werden nach einer Woche ohne Aktivität pausiert und lassen sich im Dashboard wieder starten.
