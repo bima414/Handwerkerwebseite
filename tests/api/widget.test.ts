@@ -204,6 +204,51 @@ describe("Anfragen und Termine", () => {
     expect(seenByB).toEqual([]);
   });
 
+  it("speichert die freiwillige Einwilligung in Bewertungsanfragen nur mit E-Mail und nur für diese Adresse", async () => {
+    const contact = async (body: Record<string, unknown>) => {
+      const c = await start(a);
+      const res = await contactRoute.POST(req("POST", "/api/widget/contact", { token: c.token, body: { business: a.publicId, conversation: c.conversation, concern: "Bewertung", ...body } }));
+      expect(res.status).toBe(201);
+      const { lead } = await res.json();
+      const { data } = await adminClient().from("leads").select("customer_id").eq("id", lead).single();
+      const { data: customer } = await adminClient()
+        .from("customers")
+        .select("email, feedback_consent_at, feedback_consent_source")
+        .eq("id", data!.customer_id!)
+        .single();
+      return customer!;
+    };
+
+    // Mit Häkchen und E-Mail: Einwilligung mit Quelle "widget"
+    const yes = await contact({ name: "Ja Kunde", email: "ja@example.test", feedback_consent: true });
+    expect(yes.feedback_consent_source).toBe("widget");
+    expect(yes.feedback_consent_at).not.toBeNull();
+
+    // Ohne Häkchen: keine Einwilligung
+    const no = await contact({ name: "Nein Kunde", email: "nein@example.test" });
+    expect(no.feedback_consent_at).toBeNull();
+
+    // Häkchen ohne E-Mail: keine Einwilligung
+    const noMail = await contact({ name: "Ohne Mail", phone: "0151 1111111", feedback_consent: true });
+    expect(noMail.feedback_consent_at).toBeNull();
+
+    // Kunde über Telefon gefunden, aber mit anderer gespeicherter Adresse: Einwilligung gilt nicht für die alte Adresse
+    await adminClient().from("customers").insert({ business_id: a.businessId, name: "Alt Kunde", phone: "0151 2222222", email: "alt@example.test" });
+    const other = await contact({ name: "Alt Kunde", phone: "0151 2222222", email: "neu@example.test", feedback_consent: true });
+    expect(other.email).toBe("alt@example.test");
+    expect(other.feedback_consent_at).toBeNull();
+
+    // Bestehende Einwilligung bleibt unverändert, ein späteres Nein nimmt sie nicht zurück
+    const again = await contact({ name: "Ja Kunde", email: "JA@example.test" });
+    expect(again.feedback_consent_at).toBe(yes.feedback_consent_at);
+    const twice = await contact({ name: "Ja Kunde", email: "ja@example.test", feedback_consent: true });
+    expect(twice.feedback_consent_at).toBe(yes.feedback_consent_at);
+
+    // Betrieb B sieht die Kunden von A nicht
+    const { data: seenByB } = await b.client.from("customers").select("id").eq("email", "ja@example.test");
+    expect(seenByB).toEqual([]);
+  });
+
   it("bucht Termine nur in freien Slots und verhindert Doppelbuchungen", async () => {
     const c1 = await start(a);
     const c2 = await start(a);

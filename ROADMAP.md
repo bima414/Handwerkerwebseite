@@ -39,7 +39,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
 | Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
 | Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |
-| Einwilligung in Bewertungsanfragen direkt im Chatwidget abfragen | ⬜ |
+| Einwilligung in Bewertungsanfragen direkt im Chatwidget abfragen | ✅ |
 | Interne Benachrichtigungen | ✅ |
 | E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | 🟡 umgesetzt mit Scaleway Transactional Email (Paris); aktiv, sobald Domain und Schlüssel hinterlegt sind (EMAIL.md) |
 | Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |

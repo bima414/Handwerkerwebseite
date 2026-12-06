@@ -224,6 +224,7 @@
     var phone = el("input", { type: "tel", autocomplete: "tel", maxlength: "30" });
     var email = el("input", { type: "email", autocomplete: "email", maxlength: "320" });
     var concern = el("textarea", { maxlength: "2000" });
+    var review = el("input", { type: "checkbox", id: "hw-review-consent" });
     var lastCustomer = Array.prototype.slice.call(body.querySelectorAll(".msg.customer")).pop();
     if (lastCustomer) concern.value = lastCustomer.textContent.slice(0, 500);
     var err = el("div", { class: "err" });
@@ -236,12 +237,13 @@
       el("label", {}, [document.createTextNode("Telefon"), phone]),
       el("label", {}, [document.createTextNode("E-Mail (optional, wenn Telefon angegeben)"), email]),
       el("label", {}, [document.createTextNode("Ihr Anliegen"), concern]),
+      el("label", { class: "consent" }, [review, document.createTextNode("Freiwillig: Nach dem Auftrag darf mich der Betrieb per E-Mail um eine Bewertung bitten. Ich kann jederzeit widersprechen.")]),
       err, submit,
     ]);
     submit.addEventListener("click", function () {
       err.textContent = "";
       submit.disabled = true;
-      request("POST", "/contact", { business: BUSINESS, conversation: state.conversation, name: name.value, phone: phone.value, email: email.value, concern: concern.value })
+      request("POST", "/contact", { business: BUSINESS, conversation: state.conversation, name: name.value, phone: phone.value, email: email.value, concern: concern.value, feedback_consent: review.checked && !!email.value })
         .then(function () {
           state.contactDone = true;
           saveSession();
