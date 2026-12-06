@@ -28,7 +28,9 @@ grant update on
   to authenticated;
 
 -- Service-Role (Widget-API, Webhooks, Cron, Admin): alle Tabellen, auch mfa_recovery_codes und
--- contact_requests. Sie umgeht RLS ohnehin.
+-- contact_requests. Sie umgeht RLS ohnehin. "all tables" deckt auch Tabellen aus früher
+-- einsortierten Migrationen anderer Branches ab (z. B. email_outbox). Tabellen, die NACH dieser
+-- Migration entstehen, brauchen eigene grant-Zeilen.
 grant select, insert, update, delete on all tables in schema public to service_role;
 
 grant usage, select on all sequences in schema public to authenticated, service_role;
