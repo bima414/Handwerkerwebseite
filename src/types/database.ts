@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"business_settings": {
                   Row: {
-                    "appointment_auto_confirm": boolean,"assistant_name": string,"booking_horizon_days": number,"buffer_minutes": number,"business_id": string,"data_retention_days": number,"default_appointment_minutes": number,"display_phone": string | null,"emergency_info": string,"escalation_rules": string,"excluded_services": string,"google_review_url": string | null,"greeting": string,"holiday_state": string,"min_notice_hours": number,"opening_hours": NonNullable<Json>,"privacy_policy_url": string | null,"service_area": string,"timezone": string,"updated_at": string,"widget_allowed_origins": (string)[],"widget_enabled": boolean
+                    "appointment_auto_confirm": boolean,"assistant_name": string,"booking_horizon_days": number,"buffer_minutes": number,"business_id": string,"data_retention_days": number,"default_appointment_minutes": number,"display_phone": string | null,"email_notifications": boolean,"emergency_info": string,"escalation_rules": string,"excluded_services": string,"google_review_url": string | null,"greeting": string,"holiday_state": string,"min_notice_hours": number,"opening_hours": NonNullable<Json>,"privacy_policy_url": string | null,"service_area": string,"timezone": string,"updated_at": string,"widget_allowed_origins": (string)[],"widget_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id": string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
+                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id": string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"email_notifications"?: boolean,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
                   }
                   Update: {
-                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id"?: string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
+                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id"?: string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"email_notifications"?: boolean,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -212,6 +212,38 @@ isOneToOne: false
       columns: ["business_id"]
 isOneToOne: false
       referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"email_outbox": {
+                  Row: {
+                    "attempts": number,"business_id": string,"created_at": string,"feedback_id": string | null,"id": string,"kind": string,"last_error": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"provider_message_id": string | null,"sent_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"business_id": string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind": string,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "attempts"?: number,"business_id"?: string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind"?: string,"last_error"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "email_outbox_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_outbox_feedback_id_fkey"
+      columns: ["feedback_id"]
+isOneToOne: false
+      referencedRelation: "feedback"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "email_outbox_notification_id_fkey"
+      columns: ["notification_id"]
+isOneToOne: false
+      referencedRelation: "notifications"
       referencedColumns: ["id"]
     }
                   ]
@@ -711,6 +743,28 @@ isOneToOne: false
               "id": string,"name": string,"reasons": (string)[],"status": string
             }[]
                            },
+"claim_email_outbox":
+{ Args: { "p_limit"?: number }; Returns: {
+              "attempts": number,
+"business_id": string,
+"created_at": string,
+"feedback_id": string | null,
+"id": string,
+"kind": string,
+"last_error": string | null,
+"locked_at": string | null,
+"next_attempt_at": string,
+"notification_id": string | null,
+"provider_message_id": string | null,
+"sent_at": string | null,
+"status": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "email_outbox"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "create_business":
 { Args: { "p_city": string,"p_contact_name": string,"p_email": string,"p_industry": string,"p_name": string,"p_phone": string,"p_postal_code": string,"p_street": string,"p_website"?: string }; Returns: string
                            },

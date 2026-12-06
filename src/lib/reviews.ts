@@ -38,10 +38,10 @@ export function canEmailFeedbackRequest(customer: { email: string | null; feedba
   return Boolean(customer?.email && customer.feedback_consent_at);
 }
 
-/** Vorbefüllte E-Mail für das eigene Mailprogramm des Betriebs. Gleicher Text für alle Kunden. */
-export function feedbackMailto({ to, businessName, link }: { to: string; businessName: string; link: string }) {
+/** Text der Bewertungsbitte. Gleicher Text für alle Kunden, keine Anreize. */
+export function feedbackEmailContent({ businessName, link }: { businessName: string; link: string }) {
   const subject = `Ihre Meinung zu unserem Auftrag (${businessName})`;
-  const body = [
+  const text = [
     "Guten Tag,",
     "",
     "vielen Dank für Ihren Auftrag. Wir würden uns über Ihre ehrliche Rückmeldung freuen, egal ob positiv oder kritisch:",
@@ -52,7 +52,13 @@ export function feedbackMailto({ to, businessName, link }: { to: string; busines
     "Mit freundlichen Grüßen",
     businessName,
   ].join("\n");
-  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return { subject, text };
+}
+
+/** Vorbefüllte E-Mail für das eigene Mailprogramm des Betriebs (wenn kein Versanddienst eingerichtet ist). */
+export function feedbackMailto({ to, businessName, link }: { to: string; businessName: string; link: string }) {
+  const { subject, text } = feedbackEmailContent({ businessName, link });
+  return `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
 }
 
 /** Eingabe "1.290,50" oder "1290.50" in Cent; leer = null. */

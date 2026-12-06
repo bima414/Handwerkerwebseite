@@ -12,6 +12,8 @@ import { INVOICE_STATUS, OFFER_STATUS } from "@/lib/documents/items";
 import { Badge } from "@/components/ui/badge";
 import { LeadStatusForm } from "./status-form";
 import { FeedbackRequestButton } from "@/app/dashboard/feedback/request-button";
+import { emailConfigured } from "@/lib/email/send";
+import { canEmailFeedbackRequest } from "@/lib/reviews";
 
 export const metadata: Metadata = { title: "Anfrage" };
 
@@ -44,6 +46,13 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
     .order("created_at");
   const invoices = (invoiceRows ?? []).filter((i) => i.lead_id === id || (!i.lead_id && i.offer_id && offerIds.includes(i.offer_id)));
   const invoicedCents = invoices.filter((i) => ["approved", "sent", "paid"].includes(i.status)).reduce((s, i) => s + i.net_total_cents, 0);
+
+  // Direktversand der Bewertungsbitte nur mit Einwilligung des Kunden und eingerichtetem Versanddienst.
+  let feedbackEmailTo: string | null = null;
+  if (!feedback && lead.status === "completed" && lead.customer_id && emailConfigured()) {
+    const { data: customer } = await supabase.from("customers").select("email, feedback_consent_at").eq("id", lead.customer_id).eq("business_id", bid).maybeSingle();
+    if (canEmailFeedbackRequest(customer)) feedbackEmailTo = customer!.email;
+  }
 
   const memberList = (members ?? []).map((m) => ({ id: m.user_id, name: (m.users as { full_name: string } | null)?.full_name || "Mitarbeiter" }));
 
@@ -212,12 +221,13 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                 <CardTitle>Feedback</CardTitle>
               </CardHeader>
               <CardContent>
-                {feedback ? (
-                  <p className="text-sm text-muted-foreground">
-                    {feedback.submitted_at ? `Bewertung erhalten: ${feedback.rating} von 5` : "Feedbackanfrage erstellt, noch keine Antwort."}
-                  </p>
-                ) : lead.status === "completed" ? (
-                  <FeedbackRequestButton leadId={lead.id} />
+                {feedback || lead.status === "completed" ? (
+                  // Bleibt nach dem Anlegen gemountet, damit der neue Link nach revalidatePath sichtbar bleibt.
+                  <FeedbackRequestButton
+                    leadId={lead.id}
+                    emailTo={feedbackEmailTo}
+                    status={feedback ? (feedback.submitted_at ? `Bewertung erhalten: ${feedback.rating} von 5` : "Feedbackanfrage erstellt, noch keine Antwort.") : null}
+                  />
                 ) : (
                   <p className="text-sm text-muted-foreground">Nach Abschluss des Auftrags können Sie eine Feedbackanfrage erstellen.</p>
                 )}
