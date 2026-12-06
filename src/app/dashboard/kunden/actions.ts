@@ -28,16 +28,36 @@ export async function saveCustomer(_prev: FormState, formData: FormData): Promis
   const supabase = await createClient();
   const id = raw.id && /^[0-9a-f-]{36}$/.test(raw.id) ? raw.id : null;
 
+  const consentSource = parsed.data.feedback_consent_source;
+
   if (id) {
-    const { data, error } = await supabase.from("customers").update(toRow(parsed.data)).eq("id", id).eq("business_id", ctx.business.id).select("id").maybeSingle();
+    const { data: current } = await supabase.from("customers").select("feedback_consent_at, feedback_consent_source").eq("id", id).eq("business_id", ctx.business.id).maybeSingle();
+    if (!current) return { error: "Kunde konnte nicht gespeichert werden." };
+    // Zeitpunkt der Einwilligung bleibt erhalten, solange sich die Art nicht ändert.
+    const consent = consentSource
+      ? { feedback_consent_source: consentSource, feedback_consent_at: current.feedback_consent_source === consentSource ? current.feedback_consent_at : new Date().toISOString() }
+      : { feedback_consent_source: null, feedback_consent_at: null };
+    const { data, error } = await supabase.from("customers").update({ ...toRow(parsed.data), ...consent }).eq("id", id).eq("business_id", ctx.business.id).select("id").maybeSingle();
     if (error || !data) return { error: "Kunde konnte nicht gespeichert werden." };
     await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "customer.updated", entityType: "customer", entityId: id });
+    if (current.feedback_consent_source !== consentSource) {
+      await logActivity(supabase, {
+        businessId: ctx.business.id, actorId: ctx.userId, action: consentSource ? "customer.feedback_consent_given" : "customer.feedback_consent_revoked",
+        entityType: "customer", entityId: id, metadata: { source: consentSource },
+      });
+    }
     revalidatePath(`/dashboard/kunden/${id}`);
     return { ok: true, message: "Gespeichert." };
   }
   const { data, error } = await supabase
     .from("customers")
-    .insert({ ...toRow(parsed.data), business_id: ctx.business.id, source: "manual" })
+    .insert({
+      ...toRow(parsed.data),
+      business_id: ctx.business.id,
+      source: "manual",
+      feedback_consent_source: consentSource,
+      feedback_consent_at: consentSource ? new Date().toISOString() : null,
+    })
     .select("id")
     .single();
   if (error) return { error: "Kunde konnte nicht gespeichert werden." };

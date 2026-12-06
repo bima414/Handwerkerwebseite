@@ -9,11 +9,17 @@ import { DraftNotice, PremiumGate } from "../../angebote/_gate";
 
 export const metadata: Metadata = { title: "Neue Rechnung" };
 
-export default async function NeueRechnungPage() {
+export default async function NeueRechnungPage({ searchParams }: { searchParams: Promise<{ anfrage?: string }> }) {
   const ctx = await requireBusiness();
   if (!ctx.can("invoices")) return <PremiumGate title="Neue Rechnung" feature="Rechnungen" />;
+  const { anfrage } = await searchParams;
   const supabase = await createClient();
-  const { data: customers } = await supabase.from("customers").select("id, name").eq("business_id", ctx.business.id).order("name").limit(1000);
+  const [{ data: customers }, { data: lead }] = await Promise.all([
+    supabase.from("customers").select("id, name").eq("business_id", ctx.business.id).order("name").limit(1000),
+    anfrage && /^[0-9a-f-]{36}$/.test(anfrage)
+      ? supabase.from("leads").select("id, customer_id").eq("id", anfrage).eq("business_id", ctx.business.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   return (
     <>
       <PageHeader title="Neue Rechnung" />
@@ -21,7 +27,13 @@ export default async function NeueRechnungPage() {
         <DraftNotice />
         <Card>
           <CardContent className="pt-6">
-            <DocumentEditor action={saveInvoice} customers={customers ?? []} titleLabel="Betreff" validUntilLabel="Fällig am" />
+            <DocumentEditor
+              action={saveInvoice}
+              customers={customers ?? []}
+              titleLabel="Betreff"
+              validUntilLabel="Fällig am"
+              initial={lead ? { lead_id: lead.id, customer_id: lead.customer_id ?? "" } : undefined}
+            />
           </CardContent>
         </Card>
       </div>

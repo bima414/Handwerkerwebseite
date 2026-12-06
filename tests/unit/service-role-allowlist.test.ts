@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
   "src/lib/billing/sync.ts": "Abo-Abgleich aus Stripe-Events",
   "src/lib/billing/stripe.ts": "Tarif- und Preis-Zuordnung",
   "src/app/dashboard/abonnement/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern",
+  "src/app/testphase-starten/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern (Karte für die Testphase)",
   "src/app/dashboard/ki-mitarbeiter/actions.ts": "ai_usage-Protokoll für den eigenen Betrieb",
   "src/app/api/cron/cleanup/route.ts": "Cron, geschützt per CRON_SECRET",
   "src/app/(marketing)/kontakt/actions.ts": "Kontaktformular der Website (contact_requests)",

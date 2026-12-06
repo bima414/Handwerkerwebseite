@@ -6,6 +6,7 @@ import { updateLead } from "../actions";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { NativeSelect } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { LEAD_STATUS, LEAD_STATUSES } from "@/lib/format";
 import type { FormState } from "@/lib/validation/common";
 
@@ -13,11 +14,13 @@ export function LeadStatusForm({
   id,
   status,
   assignedTo,
+  wonValueCents,
   members,
 }: {
   id: string;
   status: string;
   assignedTo: string | null;
+  wonValueCents: number | null;
   members: { id: string; name: string }[];
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateLead, {});
@@ -43,6 +46,20 @@ export function LeadStatusForm({
             </option>
           ))}
         </NativeSelect>
+      </Field>
+      <Field
+        label="Auftragswert netto (€)"
+        htmlFor="won_value"
+        optional
+        hint="Nur nötig, wenn Sie die Rechnung nicht in HandwerkAI schreiben. Zählt in der Übersicht als Umsatz aus dieser Anfrage."
+      >
+        <Input
+          id="won_value"
+          name="won_value"
+          inputMode="decimal"
+          placeholder="z. B. 1.290,50"
+          defaultValue={wonValueCents === null ? "" : (wonValueCents / 100).toLocaleString("de-DE", { minimumFractionDigits: 2 })}
+        />
       </Field>
       <FormMessage state={state} />
       <SubmitButton>Speichern</SubmitButton>
