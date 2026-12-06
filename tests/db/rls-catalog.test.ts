@@ -115,4 +115,23 @@ describe("RLS-Katalog", () => {
       where table_schema = 'public' and column_name = 'business_id' order by 1`);
     expect(tables.map((t) => t.table_name)).toEqual([...TENANT_TABLES].sort());
   });
+
+  it("jeder Nutzer-Verweis in einer Mandantentabelle ist durch den Mitglieds-Trigger geschützt", async () => {
+    // Fremdschlüssel auf public.users verraten sonst, ob eine UUID existiert (siehe member-refs.test.ts).
+    const fks = await rows<{ ref: string }>(`
+      select c.conrelid::regclass::text || '.' || a.attname as ref
+      from pg_constraint c
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+      where c.contype = 'f' and c.confrelid = 'public.users'::regclass
+        and c.conrelid <> 'public.business_members'::regclass
+      order by 1`);
+    const guarded = await rows<{ ref: string }>(`
+      select t.tgrelid::regclass::text || '.' || arg as ref
+      from pg_trigger t
+      cross join lateral unnest(string_to_array(rtrim(encode(t.tgargs, 'escape'), '\\000'), '\\000')) arg
+      where t.tgfoid = 'private.enforce_member_refs'::regproc
+      order by 1`);
+    expect(fks.length).toBeGreaterThan(0);
+    expect(guarded.map((g) => g.ref)).toEqual(fks.map((f) => f.ref));
+  });
 });
