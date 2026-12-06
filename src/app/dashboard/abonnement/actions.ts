@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { requireBusiness, requireRole } from "@/lib/auth/dal";
 import { getStripe, priceIdForPlan } from "@/lib/billing/stripe";
 import { createServiceClient } from "@/lib/supabase/service";

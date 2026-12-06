@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { openingHoursSchema } from "@/lib/scheduling/opening-hours";
 import { optionalPhone, trimmed } from "./common";
 

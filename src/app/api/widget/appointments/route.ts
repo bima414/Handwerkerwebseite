@@ -10,8 +10,8 @@ export async function POST(req: NextRequest) {
     const body = appointmentSchema.parse(await readJson(req));
     await limit(req, `appt:${body.business}`, 5, 3600);
     const wb = await businessFor(req, body.business);
-    await authorizeConversation(wb, body.conversation, req.headers.get("x-widget-token"));
-    const result = await requestAppointment(wb, body.conversation, body.start, body.service);
+    const conv = await authorizeConversation(wb, body.conversation, req.headers.get("x-widget-token"));
+    const result = await requestAppointment(wb, conv, body.start, body.service);
     return json(result, 201);
   });
 }

@@ -1,16 +1,53 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/types/database";
+import { checkAdminAccess } from "@/lib/auth/admin-access";
+import { buildCsp, createNonce, CSP_HEADER, CSP_REPORT_PATH } from "@/lib/csp";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin", "/mfa"];
+// Nur hier wird die Supabase-Sitzung erneuert (spart bei öffentlichen Seiten den Aufruf von Supabase Auth).
+const SESSION_PREFIXES = [...PROTECTED_PREFIXES, "/login", "/registrieren"];
+
+const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+function forbidden(path: string, access: "not_admin" | "mfa_required") {
+  const body =
+    access === "mfa_required"
+      ? `<!doctype html><html lang="de"><meta charset="utf-8"><title>Zweiter Faktor erforderlich</title><body><h1>Zweiter Faktor erforderlich</h1><p>Der Admin-Bereich ist nur mit bestätigtem zweiten Faktor erreichbar.</p><p><a href="/mfa?next=${encodeURIComponent(path)}">Zur Bestätigung</a></p></body></html>`
+      : `<!doctype html><html lang="de"><meta charset="utf-8"><title>Kein Zugriff</title><body><h1>Kein Zugriff</h1><p>Dieser Bereich ist Plattform-Admins vorbehalten.</p><p><a href="/dashboard">Zum Dashboard</a></p></body></html>`;
+  return new NextResponse(body, {
+    status: 403,
+    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-admin-access": access },
+  });
+}
 
 /**
- * Erneuert die Supabase-Sitzung (Cookies) und leitet unangemeldete Nutzer von geschützten Bereichen um.
- * Die eigentliche Autorisierung erfolgt im Data Access Layer (src/lib/auth) und per RLS.
+ * 1. CSP mit Nonce pro Antwort (Report-Only). Next.js liest die Nonce aus dem Request-Header und setzt sie an
+ *    seine Skripte.
+ * 2. Erneuert die Supabase-Sitzung und leitet Unangemeldete von geschützten Bereichen um.
+ * 3. Admin-Bereich: Plattform-Admin mit zweitem Faktor (aal2), sonst 403 – für jede Anfrage, auch Server Actions.
+ * Die übrige Autorisierung erfolgt im Data Access Layer (src/lib/auth) und per RLS.
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const nonce = createNonce();
+  const csp = buildCsp(nonce);
+  const withCsp = <T extends NextResponse>(res: T): T => {
+    res.headers.set(CSP_HEADER, csp);
+    res.headers.set("Reporting-Endpoints", `csp="${request.nextUrl.origin}${CSP_REPORT_PATH}"`);
+    return res;
+  };
+  const forward = () => {
+    const headers = new Headers(request.headers);
+    headers.set(CSP_HEADER, csp);
+    headers.set("x-nonce", nonce);
+    return NextResponse.next({ request: { headers } });
+  };
 
-  const supabase = createServerClient(
+  const path = request.nextUrl.pathname;
+  let response = forward();
+  if (!SESSION_PREFIXES.some((p) => isUnder(path, p))) return withCsp(response);
+
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
@@ -20,7 +57,7 @@ export async function proxy(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          response = forward();
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },
@@ -31,17 +68,26 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const path = request.nextUrl.pathname;
-  if (!user && PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
+  if (!user && PROTECTED_PREFIXES.some((p) => isUnder(path, p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(path)}`;
-    return NextResponse.redirect(url);
+    return withCsp(NextResponse.redirect(url));
   }
 
-  return response;
+  if (user && isUnder(path, "/admin")) {
+    const access = await checkAdminAccess(supabase);
+    if (access !== "ok") {
+      const denied = forbidden(path, access === "mfa_required" ? "mfa_required" : "not_admin");
+      response.cookies.getAll().forEach((c) => denied.cookies.set(c));
+      return withCsp(denied);
+    }
+  }
+
+  return withCsp(response);
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/onboarding/:path*", "/admin/:path*", "/login", "/registrieren"],
+  // Alle Seiten außer statischen Dateien, Bildoptimierung, Widget-Skript und API-Routen.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|widget.js|api/).*)"],
 };

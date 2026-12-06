@@ -8,7 +8,7 @@ import { serverEnv } from "@/lib/env";
 import { logActivity } from "@/lib/audit";
 import { canEmailFeedbackRequest, feedbackMailto, googleReviewUrlSchema } from "@/lib/reviews";
 import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type FeedbackLinkState = { link?: string; mailto?: string; consentMissing?: boolean; error?: string };
 
