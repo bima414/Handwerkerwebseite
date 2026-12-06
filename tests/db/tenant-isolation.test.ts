@@ -2,6 +2,7 @@
  * Mandantentrennung: Betrieb A darf unter keinen Umständen auf Daten von Betrieb B zugreifen.
  * Läuft gegen die lokale Supabase-Instanz mit echten JWTs (Rolle "authenticated") und RLS.
  */
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { adminClient, anonClient, createTenant, deleteTenant, type TestTenant } from "../helpers/supabase";
 
@@ -148,6 +149,31 @@ describe("Mandantentrennung (RLS)", () => {
       p_email: "x@example.test", p_street: "x", p_postal_code: "1", p_city: "x",
     });
     expect(error).not.toBeNull();
+  });
+
+  it("Gleichzeitige Aufrufe legen nur einen Betrieb an", async () => {
+    const admin = adminClient();
+    const email = `test-race-${randomUUID().slice(0, 8)}@example.test`;
+    const password = `Test-${randomUUID()}-1`;
+    const { data: created } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+    const userId = created.user!.id;
+    try {
+      const client = anonClient();
+      await client.auth.signInWithPassword({ email, password });
+      const args = {
+        p_name: "Rennen GmbH", p_contact_name: "R", p_industry: "elektro", p_phone: "1",
+        p_email: email, p_street: "x", p_postal_code: "1", p_city: "x",
+      };
+      const results = await Promise.all(Array.from({ length: 5 }, () => client.rpc("create_business", args)));
+      expect(results.filter((r) => !r.error)).toHaveLength(1);
+      const { data: owned } = await admin.from("business_members").select("business_id").eq("user_id", userId);
+      expect(owned).toHaveLength(1);
+      const { count } = await admin.from("businesses").select("id", { count: "exact", head: true }).eq("email", email);
+      expect(count).toBe(1);
+      await admin.from("businesses").delete().eq("id", owned![0].business_id);
+    } finally {
+      await admin.auth.admin.deleteUser(userId);
+    }
   });
 
   it("Rate-Limit-Funktion ist für angemeldete Nutzer nicht aufrufbar", async () => {
