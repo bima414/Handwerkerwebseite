@@ -101,6 +101,19 @@ describe("RLS-Katalog", () => {
     ]);
   });
 
+  it("Widget-Funktionen sind nur für service_role ausführbar, nicht über anon oder eingeloggte Nutzer", async () => {
+    const fns = await rows<{ fn: string; anon: boolean; authenticated: boolean; service: boolean; definer: boolean }>(`
+      select p.oid::regprocedure::text as fn,
+             has_function_privilege('anon', p.oid, 'execute') as anon,
+             has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+             has_function_privilege('service_role', p.oid, 'execute') as service,
+             p.prosecdef as definer
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private') and p.proname like 'widget\\_%'`);
+    expect(fns.length).toBeGreaterThanOrEqual(16);
+    expect(fns.filter((f) => f.anon || f.authenticated || !f.service || f.definer)).toEqual([]);
+  });
+
   it("der MFA-Hook ist nur für Supabase Auth ausführbar", async () => {
     const [row] = await rows<{ anon: boolean; authenticated: boolean; auth_admin: boolean }>(`
       select has_function_privilege('anon', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as anon,

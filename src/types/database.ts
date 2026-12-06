@@ -722,6 +722,48 @@ isOneToOne: false
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"widget_add_customer_message":
+{ Args: { "p_content": string,"p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_authorize":
+{ Args: { "p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_busy":
+{ Args: { "p_public_id": string,"p_until": string }; Returns: Json
+                           },
+"widget_flag_callback":
+{ Args: { "p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: undefined
+                           },
+"widget_knowledge":
+{ Args: { "p_public_id": string }; Returns: Json
+                           },
+"widget_lead":
+{ Args: { "p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_list_messages":
+{ Args: { "p_after"?: string,"p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_notify_handoff":
+{ Args: { "p_body": string,"p_conversation_id": string,"p_public_id": string,"p_title": string,"p_token_hash": string }; Returns: undefined
+                           },
+"widget_record_reply":
+{ Args: { "p_content": string,"p_conversation_id": string,"p_input_tokens": number,"p_metadata": Json,"p_model": string,"p_outcome": string,"p_output_tokens": number,"p_provider": string,"p_public_id": string,"p_token_hash": string }; Returns: undefined
+                           },
+"widget_request_appointment":
+{ Args: { "p_conversation_id": string,"p_end": string,"p_public_id": string,"p_service_id"?: string,"p_start": string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_resolve":
+{ Args: { "p_public_id": string }; Returns: Json
+                           },
+"widget_save_contact":
+{ Args: { "p_city": string,"p_concern": string,"p_conversation_id": string,"p_email": string,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
+                           },
+"widget_service_duration":
+{ Args: { "p_public_id": string,"p_service_id": string }; Returns: number
+                           },
+"widget_start_conversation":
+{ Args: { "p_public_id": string,"p_token_hash": string }; Returns: string
                            }
           }
           Enums: {
