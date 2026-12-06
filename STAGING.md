@@ -49,7 +49,7 @@ Ohne feste Staging-Adresse das Skript zuerst ohne URL laufen lassen und den Webh
 ## 3. Vercel
 
 1. Projekt aus dem GitHub-Repository importieren. Framework: Next.js, Region kommt aus `vercel.json` (`fra1`).
-2. Umgebungsvariablen für die Umgebung „Preview“ setzen:
+2. Umgebungsvariablen für die Umgebung „Preview“ setzen. Auch die geheimen Schlüssel brauchen den Haken bei Preview, sonst fehlen sie auf Staging (Fehler „This page couldn't load“ bei Passwort vergessen):
 
    | Variable | Wert |
    | --- | --- |
