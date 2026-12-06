@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { clientIp, hashIp, rateLimit, sha256 } from "@/lib/security";
 import type { FormState } from "@/lib/validation/common";

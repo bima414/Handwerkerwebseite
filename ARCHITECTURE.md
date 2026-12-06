@@ -210,7 +210,8 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 | --- | --- |
 | SQL-Injection | Nur parametrisierte Abfragen über Supabase/PostgREST; keine String-SQL im App-Code |
 | XSS | React-Escaping; Widget setzt Text ausschließlich über `textContent` |
-| Clickjacking | `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'` für alle App-Seiten (eine vollständige Script-CSP mit Nonces ist geplant) |
+| Clickjacking | `X-Frame-Options: DENY` + CSP `frame-ancestors 'none'` für alle App-Seiten |
+| Content Security Policy | Derzeit **Report-Only** (siehe 9a) |
 | CSRF | Server Actions (Origin-Prüfung durch Next.js); Widget-API ohne Cookies |
 | Rate Limiting | `public.rate_limit_hit` (Postgres), Login über Supabase-Auth-Limits |
 | Sitzungen | HttpOnly-Cookies, Token-Rotation, serverseitige Validierung mit `getUser()` |
@@ -221,6 +222,20 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 | Löschung | Einzelne Kunden inkl. Anfragen löschbar (Kundenansicht); Kontolöschung über Support-Ticket (Self-Service geplant) |
 | Verschlüsselung | TLS (Vercel/Supabase), Verschlüsselung at rest durch Supabase |
 | Hosting | Supabase-Projekt in EU-Region (Frankfurt) anlegen; AV-Verträge mit Supabase, Vercel, Stripe, LLM-Anbieter abschließen |
+
+### 9a. Content Security Policy
+
+* `src/proxy.ts` erzeugt pro Antwort eine Nonce (128 Bit) und setzt `Content-Security-Policy-Report-Only`
+  (`src/lib/csp.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, `style-src 'self' 'nonce-…'`,
+  `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`; kein `'unsafe-inline'`/`'unsafe-eval'`.
+  Next.js liest die Nonce aus dem Request-Header und setzt sie an alle eigenen Skripte und Stylesheets.
+* Damit jede Antwort eine eigene Nonce bekommt, rendert das Root-Layout jede Seite dynamisch (`connection()`);
+  HTML wird nicht mehr statisch vorgerendert oder im CDN gecacht.
+* Verstöße gehen an `/api/csp-report` (report-uri und Reporting API), werden ohne Query-Strings und Token im
+  Fehlerprotokoll (`error_logs`, source `csp`) abgelegt und sind im Admin-Bereich unter „Fehlerprotokoll“ sichtbar.
+* Zod läuft `jitless` (`src/lib/zod.ts`), weil Zod 4 sonst per `new Function` prüft, ob eval erlaubt ist.
+* Umstellung auf die erzwungene CSP erst nach Auswertung der Berichte und nach Freigabe.
+* `HSTS`, `X-Content-Type-Options: nosniff` und `Referrer-Policy` gelten für jede Antwort (`next.config.ts`).
 
 Rechtstexte (Impressum, Datenschutz, AGB) sind **Entwürfe** und als solche gekennzeichnet; sie müssen
 vor dem Livegang anwaltlich geprüft werden.

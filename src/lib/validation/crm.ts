@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { LEAD_STATUSES } from "@/lib/format";
 import { optionalEmail, optionalPhone, requiredText, trimmed } from "./common";
 
