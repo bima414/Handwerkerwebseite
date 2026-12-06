@@ -115,3 +115,11 @@ test("Normale Nutzer erreichen den Admin-Bereich nicht", async ({ page }) => {
   expect(res?.status()).toBe(403);
   await expect(page.getByRole("heading", { name: "Kein Zugriff" })).toBeVisible();
 });
+
+test("Normale Nutzer können keinen zweiten Faktor einrichten (nur für Admins)", async ({ page }) => {
+  await login(page);
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto("/mfa");
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByTestId("totp-secret")).toHaveCount(0);
+});

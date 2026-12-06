@@ -69,12 +69,18 @@ für jede Tabelle mit `business_id`) und `tests/db/rls-catalog.test.ts` (Katalog
 `anon`/`authenticated`, SECURITY-DEFINER-Funktionen, Vollständigkeit der Tabellenliste). Wo der Service-Role-Client
 (umgeht RLS) verwendet werden darf, legt `tests/unit/service-role-allowlist.test.ts` fest.
 
+Nutzer-Verweise in Mandantentabellen (`assigned_to`, `created_by`, `approved_by`, `author_id`, `taken_over_by`,
+`notifications.user_id`) prüft der Trigger `private.enforce_member_refs`: Eingetragen werden darf nur ein Mitglied
+desselben Betriebs. Ohne ihn verriet der Fremdschlüssel, ob eine beliebige Nutzer-UUID existiert. Ein Katalogtest
+schlägt fehl, wenn eine neue Spalte auf `public.users` zeigt, ohne vom Trigger abgedeckt zu sein.
+
 ### Zugriffswege
 
 | Weg | Client | Schutz |
 | --- | --- | --- |
 | Dashboard | Supabase-Client mit Nutzer-JWT (Cookies via `@supabase/ssr`) | RLS |
-| Widget / Feedback-Link (öffentlich) | Service-Role, **nur** in `src/lib/widget` bzw. Feedback-Handler | Explizite Filterung auf die über `public_id` aufgelöste `business_id`, Rate Limit, Zod-Validierung, Token-Hashes |
+| Widget (öffentlich) | Service-Role, aber nur Aufrufe der Datenbankfunktionen `widget_*` (keine direkten Tabellenzugriffe, per Test erzwungen) | Jede Funktion löst den Betrieb selbst über `public_id` auf und prüft Unterhaltung und Token-Hash selbst; Funktionen nur für `service_role` ausführbar; dazu Rate Limit, Zod-Validierung |
+| Feedback-Link (öffentlich) | Service-Role, nur im Feedback-Handler | Explizite Filterung über den Token-Hash, Rate Limit, Zod-Validierung |
 | Stripe-Webhook | Service-Role | Signaturprüfung, Idempotenz über `stripe_events` |
 | Admin-Bereich | Service-Role nach Prüfung `platform_admins` | Separate Prüfung bei jeder Anfrage, Audit-Log |
 

@@ -101,6 +101,19 @@ describe("RLS-Katalog", () => {
     ]);
   });
 
+  it("Widget-Funktionen sind nur für service_role ausführbar, nicht über anon oder eingeloggte Nutzer", async () => {
+    const fns = await rows<{ fn: string; anon: boolean; authenticated: boolean; service: boolean; definer: boolean }>(`
+      select p.oid::regprocedure::text as fn,
+             has_function_privilege('anon', p.oid, 'execute') as anon,
+             has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+             has_function_privilege('service_role', p.oid, 'execute') as service,
+             p.prosecdef as definer
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private') and p.proname like 'widget\\_%'`);
+    expect(fns.length).toBeGreaterThanOrEqual(16);
+    expect(fns.filter((f) => f.anon || f.authenticated || !f.service || f.definer)).toEqual([]);
+  });
+
   it("der MFA-Hook ist nur für Supabase Auth ausführbar", async () => {
     const [row] = await rows<{ anon: boolean; authenticated: boolean; auth_admin: boolean }>(`
       select has_function_privilege('anon', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as anon,
@@ -114,5 +127,24 @@ describe("RLS-Katalog", () => {
       select table_name from information_schema.columns
       where table_schema = 'public' and column_name = 'business_id' order by 1`);
     expect(tables.map((t) => t.table_name)).toEqual([...TENANT_TABLES].sort());
+  });
+
+  it("jeder Nutzer-Verweis in einer Mandantentabelle ist durch den Mitglieds-Trigger geschützt", async () => {
+    // Fremdschlüssel auf public.users verraten sonst, ob eine UUID existiert (siehe member-refs.test.ts).
+    const fks = await rows<{ ref: string }>(`
+      select c.conrelid::regclass::text || '.' || a.attname as ref
+      from pg_constraint c
+      join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
+      where c.contype = 'f' and c.confrelid = 'public.users'::regclass
+        and c.conrelid <> 'public.business_members'::regclass
+      order by 1`);
+    const guarded = await rows<{ ref: string }>(`
+      select t.tgrelid::regclass::text || '.' || arg as ref
+      from pg_trigger t
+      cross join lateral unnest(string_to_array(rtrim(encode(t.tgargs, 'escape'), '\\000'), '\\000')) arg
+      where t.tgfoid = 'private.enforce_member_refs'::regproc
+      order by 1`);
+    expect(fks.length).toBeGreaterThan(0);
+    expect(guarded.map((g) => g.ref)).toEqual(fks.map((f) => f.ref));
   });
 });

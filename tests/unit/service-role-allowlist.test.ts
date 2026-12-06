@@ -14,7 +14,7 @@ const ALLOWED: Record<string, string> = {
   "src/lib/security.ts": "Rate Limit (rate_limit_hit nur für service_role)",
   "src/lib/audit.ts": "System- und Fehlerprotokoll",
   "src/lib/auth/recovery-codes.ts": "MFA-Wiederherstellungscodes (nur Service-Role) und Entfernen von Faktoren",
-  "src/lib/widget/service.ts": "Öffentliches Widget, jede Abfrage auf aufgelöste business_id gefiltert",
+  "src/lib/widget/service.ts": "Öffentliches Widget, nur über die Datenbankfunktionen widget_* (siehe Test unten)",
   "src/app/feedback/[token]/page.tsx": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",
   "src/app/feedback/[token]/actions.ts": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",
   "src/app/api/stripe/webhook/route.ts": "Signierte Stripe-Events",
@@ -61,5 +61,20 @@ describe("Service-Role-Client", () => {
     const clientFiles = walk(SRC).filter((f) => /^\s*["']use client["']/.test(readFileSync(f, "utf8")));
     const leaking = clientFiles.filter((f) => PATTERN.test(readFileSync(f, "utf8")));
     expect(leaking).toEqual([]);
+  });
+});
+
+describe("Widget-Serverlogik", () => {
+  const source = readFileSync(path.join(SRC, "lib/widget/service.ts"), "utf8");
+
+  it("greift nie direkt auf Tabellen zu", () => {
+    expect(source.match(/\.from\(\s*["'`]/g) ?? []).toEqual([]);
+  });
+
+  it("ruft nur Datenbankfunktionen mit Präfix widget_ auf", () => {
+    const literalRpc = source.match(/\.rpc\(\s*["'`][^"'`]*/g) ?? [];
+    expect(literalRpc.filter((c) => !/["'`]widget_/.test(c))).toEqual([]);
+    // Der einzige rpc-Aufruf ist typisiert auf widget_*-Funktionen beschränkt.
+    expect(source).toMatch(/type WidgetFn = Extract<keyof Functions, `widget_\$\{string\}`>/);
   });
 });

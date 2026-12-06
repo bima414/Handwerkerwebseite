@@ -185,6 +185,15 @@ describe("Wiederherstellungscodes", () => {
     expect(await consumeRecoveryCode(withoutFactor.userId, codes[4])).toBe(true);
   });
 
+  it("neue Codes ersetzen die alten vollständig", async () => {
+    const old = await replaceRecoveryCodes(withoutFactor.userId);
+    const fresh = await replaceRecoveryCodes(withoutFactor.userId);
+    const { data: rows } = await adminClient().from("mfa_recovery_codes").select("id").eq("user_id", withoutFactor.userId);
+    expect(rows).toHaveLength(10);
+    expect(await consumeRecoveryCode(withoutFactor.userId, old[0])).toBe(false);
+    expect(await consumeRecoveryCode(withoutFactor.userId, fresh[0])).toBe(true);
+  });
+
   it("gleichzeitiges Einlösen desselben Codes gelingt nur einmal", async () => {
     const codes = await replaceRecoveryCodes(withoutFactor.userId);
     const results = await Promise.all([1, 2, 3].map(() => consumeRecoveryCode(withoutFactor.userId, codes[0])));

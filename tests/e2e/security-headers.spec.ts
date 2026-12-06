@@ -63,7 +63,10 @@ function expectCsp(h: Record<string, string>, html: string, what: string) {
   expect(scriptSrc).toContain("'strict-dynamic'");
   expect(scriptSrc).not.toContain("'unsafe-inline'");
   expect(scriptSrc).not.toContain("'unsafe-eval'");
-  for (const d of ["object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "report-uri /api/csp-report"]) expect(csp).toContain(d);
+  for (const d of ["object-src 'none'", "base-uri 'none'", "report-uri /api/csp-report"]) expect(csp).toContain(d);
+  // Feedback-Links dürfen Betriebe einbetten (wie X-Frame-Options in next.config.ts), alle anderen Seiten nicht.
+  if (what.startsWith("/feedback/")) expect(csp, what).not.toContain("frame-ancestors");
+  else expect(csp, what).toContain("frame-ancestors 'none'");
   const nonce = nonceOf(csp);
   const scripts = html.match(/<script\b[^>]*>/g) ?? [];
   for (const s of scripts) expect(s, `${what}: Skript ohne passende Nonce`).toContain(`nonce="${nonce}"`);
