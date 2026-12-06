@@ -19,7 +19,7 @@ create index mfa_recovery_codes_user_idx on public.mfa_recovery_codes (user_id) 
 alter table public.mfa_recovery_codes enable row level security;
 alter table public.mfa_recovery_codes force row level security;
 revoke all on public.mfa_recovery_codes from anon, authenticated;
--- Keine Policies: Zugriff ausschließlich über die Service-Role (src/lib/auth/mfa.ts).
+-- Keine Policies: Zugriff ausschließlich über die Service-Role (src/lib/auth/recovery-codes.ts).
 
 -- ---------------------------------------------------------------------------
 -- Fehlversuche beim zweiten Faktor

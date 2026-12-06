@@ -37,6 +37,10 @@ begin
 end;
 $$;
 
+-- p_allow_closed: Für Schreibvorgänge, die zu einer bereits angenommenen Kundennachricht gehören (KI-Antwort,
+-- Anfrage, Benachrichtigung). Schließt das Team die Unterhaltung, während die KI noch antwortet, gehen diese
+-- Daten sonst verloren. Neue Nachrichten und Termine auf beendeten Unterhaltungen bleiben gesperrt; die
+-- Routen prüfen den Status vorher über widget_authorize.
 create or replace function private.widget_conversation(
   p_public_id text, p_conversation_id uuid, p_token_hash text, p_allow_closed boolean default false
 )
@@ -240,7 +244,7 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_conv public.conversations := private.widget_conversation(p_public_id, p_conversation_id, p_token_hash);
+  v_conv public.conversations := private.widget_conversation(p_public_id, p_conversation_id, p_token_hash, true);
 begin
   insert into public.messages (business_id, conversation_id, role, content, metadata)
   values (v_conv.business_id, v_conv.id, 'assistant', p_content, coalesce(p_metadata, '{}'::jsonb));
@@ -257,7 +261,7 @@ stable
 set search_path = ''
 as $$
   select jsonb_build_object('id', l.id, 'status', l.status, 'customer_id', l.customer_id)
-  from public.leads l, private.widget_conversation(p_public_id, p_conversation_id, p_token_hash) c
+  from public.leads l, private.widget_conversation(p_public_id, p_conversation_id, p_token_hash, true) c
   where l.business_id = c.business_id and l.conversation_id = c.id
   limit 1;
 $$;
@@ -275,7 +279,7 @@ language plpgsql
 set search_path = ''
 as $$
 declare
-  v_conv public.conversations := private.widget_conversation(p_public_id, p_conversation_id, p_token_hash);
+  v_conv public.conversations := private.widget_conversation(p_public_id, p_conversation_id, p_token_hash, true);
   v_bid uuid := v_conv.business_id;
   v_customer uuid;
   v_lead uuid;
@@ -323,7 +327,7 @@ language sql
 set search_path = ''
 as $$
   update public.leads l set status = 'callback_required'
-  from private.widget_conversation(p_public_id, p_conversation_id, p_token_hash) c
+  from private.widget_conversation(p_public_id, p_conversation_id, p_token_hash, true) c
   where l.business_id = c.business_id and l.conversation_id = c.id and l.status = 'new';
 $$;
 
@@ -337,7 +341,7 @@ set search_path = ''
 as $$
   insert into public.notifications (business_id, type, title, body, link)
   select c.business_id, 'human_handoff', left(p_title, 200), left(p_body, 300), '/dashboard/nachrichten/' || c.id
-  from private.widget_conversation(p_public_id, p_conversation_id, p_token_hash) c;
+  from private.widget_conversation(p_public_id, p_conversation_id, p_token_hash, true) c;
 $$;
 
 /**

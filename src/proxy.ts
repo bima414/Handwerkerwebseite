@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/types/database";
 import { checkAdminAccess } from "@/lib/auth/admin-access";
-import { buildCsp, createNonce, CSP_HEADER, CSP_REPORT_PATH } from "@/lib/csp";
+import { buildCsp, createNonce, CSP_HEADER, CSP_REPORT_PATH, isFrameablePath } from "@/lib/csp";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin", "/mfa"];
 // Nur hier wird die Supabase-Sitzung erneuert (spart bei öffentlichen Seiten den Aufruf von Supabase Auth).
@@ -30,7 +30,7 @@ function forbidden(path: string, access: "not_admin" | "mfa_required") {
  */
 export async function proxy(request: NextRequest) {
   const nonce = createNonce();
-  const csp = buildCsp(nonce);
+  const csp = buildCsp(nonce, { frameable: isFrameablePath(request.nextUrl.pathname) });
   const withCsp = <T extends NextResponse>(res: T): T => {
     res.headers.set(CSP_HEADER, csp);
     res.headers.set("Reporting-Endpoints", `csp="${request.nextUrl.origin}${CSP_REPORT_PATH}"`);

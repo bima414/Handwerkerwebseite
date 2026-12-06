@@ -43,15 +43,23 @@ export async function verifyRecoveryCode(code: string, stored: string): Promise<
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-/** Ersetzt alle Codes eines Nutzers und gibt die neuen Klartext-Codes zurück (nur zur einmaligen Anzeige). */
+/**
+ * Ersetzt alle Codes eines Nutzers und gibt die neuen Klartext-Codes zurück (nur zur einmaligen Anzeige).
+ * Reihenfolge: erst die neuen speichern, dann die alten löschen. Scheitert das Speichern, bleiben die alten Codes
+ * gültig; der Nutzer steht nie ohne Codes da. Scheitert das Löschen, gibt es einen Fehler und keine Anzeige.
+ */
 export async function replaceRecoveryCodes(userId: string): Promise<string[]> {
   const codes = Array.from({ length: RECOVERY_CODE_COUNT }, generateRecoveryCode);
   const rows = await Promise.all(codes.map(async (c) => ({ user_id: userId, code_hash: await hashRecoveryCode(c) })));
   const db = createServiceClient();
-  const { error: delError } = await db.from("mfa_recovery_codes").delete().eq("user_id", userId);
+  const { data: inserted, error } = await db.from("mfa_recovery_codes").insert(rows).select("id");
+  if (error || !inserted) throw new Error(`recovery codes insert failed: ${error?.message}`);
+  const { error: delError } = await db
+    .from("mfa_recovery_codes")
+    .delete()
+    .eq("user_id", userId)
+    .not("id", "in", `(${inserted.map((r) => r.id).join(",")})`);
   if (delError) throw new Error(`recovery codes delete failed: ${delError.message}`);
-  const { error } = await db.from("mfa_recovery_codes").insert(rows);
-  if (error) throw new Error(`recovery codes insert failed: ${error.message}`);
   return codes;
 }
 

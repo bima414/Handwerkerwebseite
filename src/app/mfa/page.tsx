@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/dal";
+import { isPlatformAdmin } from "@/lib/auth/admin-access";
 import { safeNext } from "@/lib/safe-next";
 import { remainingRecoveryCodes } from "@/lib/auth/recovery-codes";
 import { Logo } from "@/components/brand/logo";
@@ -19,6 +20,8 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
   const next = safeNext(params.next, "/admin");
 
   const supabase = await createClient();
+  // Zweiter Faktor nur für Plattform-Admins (siehe mfa/actions.ts).
+  if (!(await isPlatformAdmin(supabase, user.id))) redirect("/dashboard");
   const [{ data: factors }, { data: claims }] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.auth.getClaims()]);
   const verified = factors?.totp.find((f) => f.status === "verified");
   const aal = claims?.claims.aal;

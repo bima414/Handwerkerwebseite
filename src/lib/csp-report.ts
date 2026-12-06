@@ -36,10 +36,14 @@ export function parseReports(body: unknown): Violation[] {
     return body
       .filter((e) => e && typeof e === "object" && (e as { type?: string }).type === "csp-violation")
       .slice(0, MAX_REPORTS)
-      .map((e) => pick(((e as { body?: unknown }).body ?? {}) as Record<string, unknown>));
+      .map((e) => {
+        const b = (e as { body?: unknown }).body;
+        return pick((b && typeof b === "object" ? b : {}) as Record<string, unknown>);
+      });
   }
   if (body && typeof body === "object" && "csp-report" in body) {
-    return [pick((body as Record<string, unknown>)["csp-report"] as Record<string, unknown>)];
+    const report = (body as Record<string, unknown>)["csp-report"];
+    return report && typeof report === "object" && !Array.isArray(report) ? [pick(report as Record<string, unknown>)] : [];
   }
   return [];
 }

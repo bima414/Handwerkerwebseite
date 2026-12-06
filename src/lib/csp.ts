@@ -13,7 +13,15 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function buildCsp(nonce: string): string {
+/**
+ * frameable: Seiten, die Betriebe einbetten dürfen (Feedback-Link), bekommen kein frame-ancestors 'none'.
+ * Muss zu next.config.ts passen, wo X-Frame-Options für dieselben Pfade ausgenommen ist.
+ */
+export function isFrameablePath(pathname: string): boolean {
+  return pathname === "/feedback" || pathname.startsWith("/feedback/");
+}
+
+export function buildCsp(nonce: string, options: { frameable?: boolean } = {}): string {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
@@ -23,7 +31,7 @@ export function buildCsp(nonce: string): string {
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
-    "frame-ancestors 'none'",
+    ...(options.frameable ? [] : ["frame-ancestors 'none'"]),
     // Ohne JavaScript leitet eine Server Action per 303 zu Stripe weiter; form-action gilt auch für Weiterleitungen.
     "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     `report-uri ${CSP_REPORT_PATH}`,

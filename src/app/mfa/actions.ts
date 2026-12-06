@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "@/lib/zod";
 import { createClient } from "@/lib/supabase/server";
 import { getUser } from "@/lib/auth/dal";
+import { isPlatformAdmin } from "@/lib/auth/admin-access";
 import { rateLimit } from "@/lib/security";
 import { safeNext } from "@/lib/safe-next";
 import { logSystemActivity } from "@/lib/audit";
@@ -20,9 +21,14 @@ const factorSchema = z.string().uuid();
 export type EnrollState = { error?: string; factorId?: string; qrCode?: string; secret?: string; codes?: string[] };
 export type MfaState = { error?: string; codes?: string[] };
 
+/**
+ * Der zweite Faktor ist nur für Plattform-Admins vorgesehen und wird nur bei ihnen abgefragt. Andere Nutzer
+ * könnten sonst einen Faktor einrichten, der beim Login nie verlangt wird, sie aber beim Passwortwechsel blockiert.
+ */
 async function currentUserOrLogin() {
   const user = await getUser();
   if (!user) redirect("/login?next=/mfa");
+  if (!(await isPlatformAdmin(await createClient(), user.id))) redirect("/dashboard");
   return user;
 }
 
@@ -60,9 +66,13 @@ export async function confirmEnrollment(prev: EnrollState, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factorId.data, code: code.data });
   if (error) return { ...prev, error: verifyError(error) };
-  const codes = await replaceRecoveryCodes(user.id);
   await logSystemActivity({ actorId: user.id, actorType: "system", action: "mfa.enrolled", entityType: "user", entityId: user.id });
-  return { codes };
+  try {
+    return { codes: await replaceRecoveryCodes(user.id) };
+  } catch {
+    // Der Faktor ist bereits aktiv. Die Codes lassen sich auf /mfa neu erzeugen.
+    return { error: "Der zweite Faktor ist aktiv, aber die Wiederherstellungscodes konnten nicht erzeugt werden. Bitte die Seite neu laden und dort neue Codes erzeugen." };
+  }
 }
 
 /** Anmeldung mit vorhandenem Faktor (aal1 → aal2). */
@@ -106,7 +116,12 @@ export async function regenerateRecoveryCodes(): Promise<MfaState> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (data?.claims.aal !== "aal2") return { error: "Bitte bestätigen Sie zuerst Ihren zweiten Faktor." };
-  const codes = await replaceRecoveryCodes(user.id);
+  let codes: string[];
+  try {
+    codes = await replaceRecoveryCodes(user.id);
+  } catch {
+    return { error: "Neue Codes konnten nicht erzeugt werden. Ihre bisherigen Codes gelten weiter. Bitte erneut versuchen." };
+  }
   await logSystemActivity({ actorId: user.id, actorType: "system", action: "mfa.recovery_codes_regenerated", entityType: "user", entityId: user.id });
   return { codes };
 }
