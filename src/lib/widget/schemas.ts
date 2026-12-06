@@ -25,6 +25,8 @@ export const contactSchema = z
     email: z.string().trim().toLowerCase().max(320).optional().default(""),
     concern: z.string().trim().min(3, "Bitte Ihr Anliegen kurz beschreiben.").max(2000),
     city: z.string().trim().max(100).optional().default(""),
+    // Freiwillig, standardmäßig nein: Einwilligung in eine Bewertungsanfrage per E-Mail nach dem Auftrag
+    feedback_consent: z.boolean().optional().default(false),
   })
   .refine((v) => v.phone.replace(/\D/g, "").length >= 6 || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email), {
     message: "Bitte Telefonnummer oder E-Mail-Adresse angeben.",

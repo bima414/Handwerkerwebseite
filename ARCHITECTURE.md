@@ -233,6 +233,9 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
   Der erste Klick wird in `feedback.google_redirect_at` erfasst (nur serverseitig schreibbar).
 * **Einwilligung** in Bewertungsanfragen per E-Mail: `customers.feedback_consent_at/_source`. Ohne Einwilligung
   gibt es keine E-Mail-Vorlage, nur den Link zur persönlichen Weitergabe (BGH, 10.07.2018, VI ZR 225/17).
+  Im Chatwidget kann der Kunde beim Kontaktformular freiwillig ein Häkchen setzen (Quelle `widget`). Gespeichert wird
+  es nur mit E-Mail-Adresse und nur, wenn die gespeicherte Adresse des Kunden die eingegebene ist; eine bestehende
+  Einwilligung wird nicht überschrieben, ein fehlendes Häkchen nimmt keine zurück (Widerruf im Kundenformular).
 
 ## 9. Sicherheit & Datenschutz (DSGVO)
 

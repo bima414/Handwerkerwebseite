@@ -230,7 +230,7 @@ export async function handleCustomerMessage(wb: WidgetBusiness, conv: WidgetConv
 export async function createLeadFromConversation(
   wb: WidgetBusiness,
   conv: WidgetConversation,
-  c: { name: string; phone: string; email: string; concern: string; city: string; status?: "new" | "callback_required" },
+  c: { name: string; phone: string; email: string; concern: string; city: string; status?: "new" | "callback_required"; feedback_consent?: boolean },
 ) {
   const { lead_id: leadId, created } = (await call("widget_save_contact", {
     ...session(wb, conv),
@@ -240,6 +240,7 @@ export async function createLeadFromConversation(
     p_concern: c.concern,
     p_city: c.city,
     p_status: c.status ?? "new",
+    p_feedback_consent: c.feedback_consent ?? false,
   })) as { lead_id: string; created: boolean };
   if (created) {
     await logSystemActivity({

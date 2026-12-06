@@ -779,7 +779,7 @@ isOneToOne: false
 { Args: { "p_public_id": string }; Returns: Json
                            },
 "widget_save_contact":
-{ Args: { "p_city": string,"p_concern": string,"p_conversation_id": string,"p_email": string,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
+{ Args: { "p_city": string,"p_concern": string,"p_conversation_id": string,"p_email": string,"p_feedback_consent"?: boolean,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
                            },
 "widget_service_duration":
 { Args: { "p_public_id": string,"p_service_id": string }; Returns: number
