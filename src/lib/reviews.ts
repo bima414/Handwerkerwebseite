@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Google-Bewertungslink des Betriebs.
- * Muss mit dem Check in der Migration 20261205000100 übereinstimmen: nur https und nur Google-Domains,
+ * Muss mit dem Check in der Migration 20261205000210 übereinstimmen: nur https und nur Google-Domains,
  * damit der öffentliche Feedback-Link nicht als offene Weiterleitung missbraucht werden kann.
  */
 export const GOOGLE_REVIEW_URL_RE =
