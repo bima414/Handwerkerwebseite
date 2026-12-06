@@ -40,6 +40,8 @@ alter table public.email_outbox force row level security;
 -- Schreiben, Ändern und Löschen nur über die Service-Role.
 revoke all on public.email_outbox from anon, authenticated;
 grant select on public.email_outbox to authenticated;
+-- Gehostete Supabase-Projekte vergeben für neue Tabellen keine Standardrechte mehr: explizit freigeben.
+grant select, insert, update, delete on public.email_outbox to service_role;
 
 -- Benachrichtigung -> Warteschlange
 create or replace function private.notification_enqueue_email()
