@@ -13,6 +13,7 @@ const ALLOWED: Record<string, string> = {
   "src/lib/supabase/service.ts": "Definition des Clients",
   "src/lib/security.ts": "Rate Limit (rate_limit_hit nur für service_role)",
   "src/lib/audit.ts": "System- und Fehlerprotokoll",
+  "src/lib/auth/recovery-codes.ts": "MFA-Wiederherstellungscodes (nur Service-Role) und Entfernen von Faktoren",
   "src/lib/widget/service.ts": "Öffentliches Widget, jede Abfrage auf aufgelöste business_id gefiltert",
   "src/app/feedback/[token]/page.tsx": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",
   "src/app/feedback/[token]/actions.ts": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",

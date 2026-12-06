@@ -7,12 +7,8 @@ import { z } from "zod";
 import { emailSchema, fieldErrorsFrom, formToObject, passwordSchema, type FormState } from "@/lib/validation/common";
 import { clientIp, hashIp, rateLimit } from "@/lib/security";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";
+import { safeNext } from "@/lib/safe-next";
 
-function safeNext(next: string | undefined) {
-  // Nur relative Pfade innerhalb der App zulassen (Open-Redirect-Schutz).
-  if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")) return next;
-  return "/dashboard";
-}
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
   const parsed = loginSchema.safeParse(formToObject(formData));
@@ -28,7 +24,17 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
     if (error.status === 429) return { error: "Zu viele Anmeldeversuche. Bitte warten Sie einen Moment." };
     return { error: "E-Mail-Adresse oder Passwort ist nicht korrekt." };
   }
-  redirect(safeNext(formData.get("next")?.toString()));
+  const next = safeNext(formData.get("next")?.toString());
+  // Plattform-Admins bestätigen direkt nach dem Passwort den zweiten Faktor (bzw. richten ihn ein).
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+  const { data: adminRow } = userId
+    ? await supabase.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle()
+    : { data: null };
+  if (adminRow && claims?.claims.aal !== "aal2") {
+    redirect(`/mfa?next=${encodeURIComponent(next.startsWith("/admin") ? next : "/admin")}`);
+  }
+  redirect(next);
 }
 
 export async function register(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -128,6 +134,8 @@ export async function setNewPassword(_prev: FormState, formData: FormData): Prom
   } = await supabase.auth.getUser();
   if (!user) return { error: "Der Link ist abgelaufen. Bitte fordern Sie einen neuen an." };
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  // Mit eingerichtetem zweiten Faktor verlangt Supabase Auth dafür aal2: erst Code bestätigen, dann Passwort setzen.
+  if (error?.code === "insufficient_aal") redirect("/mfa?next=/passwort-neu");
   if (error) return { error: "Das Passwort konnte nicht gespeichert werden. Bitte wählen Sie ein anderes Passwort." };
   redirect("/dashboard");
 }
