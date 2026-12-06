@@ -134,4 +134,19 @@ describe("Mandantentrennung in den Funktionen", () => {
     const msg = await svc().rpc("widget_add_customer_message", { ...args, p_content: "Hallo" });
     expect(msg.error?.message).toBe("widget_closed");
   });
+
+  it("schließt das Team während der KI-Antwort, gehen Antwort und Übergabe-Hinweis nicht verloren", async () => {
+    const token = `token-${randomUUID()}`;
+    const { data: conv } = await svc().rpc("widget_start_conversation", { p_public_id: b.publicId, p_token_hash: hash(token) });
+    const args = { p_public_id: b.publicId, p_conversation_id: conv as string, p_token_hash: hash(token) };
+    expect((await svc().rpc("widget_add_customer_message", { ...args, p_content: "Bitte Rückruf" })).error).toBeNull();
+    await svc().from("conversations").update({ status: "closed" }).eq("id", conv as string);
+    const reply = await svc().rpc("widget_record_reply", {
+      ...args, p_content: "Wir rufen zurück.", p_metadata: {}, p_provider: "test", p_model: "test", p_input_tokens: 1, p_output_tokens: 1, p_outcome: "ok",
+    });
+    expect(reply.error).toBeNull();
+    expect((await svc().rpc("widget_notify_handoff", { ...args, p_title: "Rückruf", p_body: "Bitte Rückruf" })).error).toBeNull();
+    const { data: usage } = await svc().from("ai_usage").select("id").eq("conversation_id", conv as string);
+    expect(usage).toHaveLength(1);
+  });
 });

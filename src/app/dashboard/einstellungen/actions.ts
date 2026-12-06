@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "@/lib/zod";
 import { requireBusiness, requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,8 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  // Mit eingerichtetem zweiten Faktor (Plattform-Admins) verlangt Supabase dafür eine bestätigte Sitzung (aal2).
+  if (error?.code === "insufficient_aal") redirect("/mfa?next=/dashboard/einstellungen");
   if (error) return { error: "Passwort konnte nicht geändert werden. Bitte melden Sie sich ggf. erneut an." };
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "user.password_changed", entityType: "user", entityId: ctx.userId });
   return { ok: true, message: "Passwort geändert." };

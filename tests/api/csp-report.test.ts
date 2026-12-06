@@ -25,6 +25,14 @@ describe("Policy", () => {
     }
   });
 
+  it("Feedback-Seiten bleiben einbettbar (wie in next.config.ts), alle anderen nicht", async () => {
+    const { isFrameablePath } = await import("@/lib/csp");
+    expect(buildCsp("n", { frameable: true })).not.toContain("frame-ancestors");
+    expect(isFrameablePath("/feedback/abc")).toBe(true);
+    expect(isFrameablePath("/dashboard")).toBe(false);
+    expect(isFrameablePath("/feedbackx")).toBe(false);
+  });
+
   it("jede Nonce ist neu und hat 128 Bit", () => {
     const nonces = new Set(Array.from({ length: 100 }, createNonce));
     expect(nonces.size).toBe(100);
@@ -49,6 +57,26 @@ describe("Berichte", () => {
     expect(modern).toHaveLength(1);
     expect(modern[0]).toMatchObject({ directive: "style-src-attr", blocked: "inline" });
     expect(redactUrl("eval")).toBe("eval");
+  });
+
+  it("fehlerhafte Berichte führen nicht zu einem 500er", async () => {
+    expect(parseReports({ "csp-report": null })).toEqual([]);
+    expect(parseReports([{ type: "csp-violation", body: null }])).toHaveLength(1);
+    for (const body of ['{"csp-report":null}', '{"csp-report":"x"}', '[{"type":"csp-violation","body":null}]']) {
+      const res = await post(body, `10.9.1.${body.length}`);
+      expect(res.status, body).toBe(204);
+    }
+  });
+
+  it("lehnt zu große Berichte schon anhand von Content-Length ab", async () => {
+    const res = await POST(
+      new NextRequest("http://localhost:3000/api/csp-report", {
+        method: "POST",
+        headers: { "content-type": "application/csp-report", "content-length": "999999", "x-forwarded-for": "10.9.2.1" },
+        body: "{}",
+      }),
+    );
+    expect(res.status).toBe(413);
   });
 
   it("speichert Berichte im Fehlerprotokoll und antwortet 204", async () => {
