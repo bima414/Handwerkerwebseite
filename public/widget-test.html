@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Widget-Test (Musterseite eines Betriebs)</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; color: #1f2937; background: #f9fafb; }
+  header { background: #1e3a5f; color: #fff; padding: 24px; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px; line-height: 1.6; }
+  .hinweis { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px 16px; }
+</style>
+</head>
+<body>
+<header><strong>Musterseite eines Handwerksbetriebs</strong></header>
+<main>
+  <p class="hinweis" id="hinweis">Testseite: So sieht ein Besucher die Webseite eines Betriebs, auf der das HandwerkAI-Chatwidget eingebunden ist. Das Widget erscheint unten rechts.</p>
+  <h1>Elektroarbeiten in Ihrer Region</h1>
+  <p>Diese Seite ist nur ein Platzhalter. Stellen Sie im Chatfenster unten rechts eine Frage, so wie es ein Kunde tun würde. Die Anfrage erscheint danach im Dashboard des Betriebs unter Kundenanfragen.</p>
+</main>
+<script>
+  (function () {
+    var id = new URLSearchParams(window.location.search).get("id") || "";
+    if (!/^hw_[a-f0-9]{24}$/.test(id)) {
+      document.getElementById("hinweis").textContent =
+        "Keine gültige Widget-Kennung in der Adresse. Hängen Sie ?id=hw_... an (die Kennung steht im Dashboard unter KI-Mitarbeiter, Chatwidget einbinden).";
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = "/widget.js";
+    s.async = true;
+    s.setAttribute("data-business-id", id);
+    document.body.appendChild(s);
+  })();
+</script>
+</body>
+</html>
