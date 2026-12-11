@@ -10,8 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatTime, formatWeekday, TIMEZONE } from "@/lib/format";
 import { formatInTimeZone } from "date-fns-tz";
-import { setAppointmentStatus, deleteTimeOff } from "./actions";
-import { AppointmentForm, RulesForm, TimeOffForm } from "./forms";
+import { setAppointmentStatus, deleteTimeOff } from "../actions";
+import { AppointmentForm, RulesForm, TimeOffForm } from "../forms";
 
 export const metadata: Metadata = { title: "Termine" };
 

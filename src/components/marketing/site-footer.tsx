@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         <div>
           <Logo inverted />
-          <p className="mt-3 text-sm">Dein digitaler Mitarbeiter. Rund um die Uhr für deinen Handwerksbetrieb.</p>
+          <p className="mt-3 text-sm">Ihr digitaler Mitarbeiter. Rund um die Uhr für Ihren Handwerksbetrieb.</p>
         </div>
         <div>
           <p className="mb-3 text-sm font-semibold text-white">Produkt</p>

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
 import { SupportForm } from "@/components/support/support-form";
-import { OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "./forms";
+import { OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "../forms";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 

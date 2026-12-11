@@ -7,7 +7,7 @@ import { PageHeader, EmptyState } from "@/components/dashboard/page-header";
 import { ConversationStatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatRelative, SOURCE_LABEL } from "@/lib/format";
-import { markNotificationsRead } from "./actions";
+import { markNotificationsRead } from "../actions";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Nachrichten" };

@@ -10,6 +10,7 @@ import type { AssistantOutput, BusinessKnowledge } from "@/lib/ai/schema";
 
 const knowledge: BusinessKnowledge = {
   businessName: "Elektro Muster",
+  industry: "elektro",
   assistantName: "Assistent",
   phone: "030 123456",
   serviceArea: "Berlin",

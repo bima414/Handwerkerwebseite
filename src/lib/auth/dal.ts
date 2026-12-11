@@ -18,13 +18,25 @@ export type BusinessContext = {
   can: (feature: Feature) => boolean;
 };
 
-/** Serverseitig validierter Nutzer (getUser prüft das JWT gegen Supabase Auth). */
-export const getUser = cache(async () => {
+export type SessionUser = { id: string; email: string; user_metadata: Record<string, unknown> };
+
+/**
+ * Angemeldeter Nutzer aus dem geprüften Zugriffstoken.
+ * getClaims() prüft die Signatur des JWT (ES256) lokal mit dem zwischengespeicherten öffentlichen Schlüssel
+ * und ruft dafür nicht bei jeder Seite Supabase Auth auf. Für geschützte Bereiche (siehe SESSION_PREFIXES in
+ * src/proxy.ts) hat der Proxy dieselbe Anfrage vorher schon per getUser() gegen Supabase Auth geprüft,
+ * dort fallen also auch abgemeldete oder gesperrte Sitzungen auf.
+ */
+export const getUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  const { data, error } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (error || !claims?.sub || claims.role !== "authenticated") return null;
+  return {
+    id: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : "",
+    user_metadata: (claims.user_metadata as Record<string, unknown> | undefined) ?? {},
+  };
 });
 
 export async function requireUser() {
@@ -39,29 +51,31 @@ async function loadBusinessContext(): Promise<BusinessContext | null> {
   if (!user) return null;
   const supabase = await createClient();
 
-  const { data: membership } = await supabase
-    .from("business_members")
-    .select("role, business:businesses(*)")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  if (!membership?.business) return null;
-  const business = membership.business as Tables<"businesses">;
-
-  const [{ data: subscription }, { data: profile }] = await Promise.all([
-    supabase.from("subscriptions").select("*, plan:plans(*)").eq("business_id", business.id).maybeSingle(),
+  // Eine Abfrage für Mitgliedschaft, Betrieb, Abo und Tarif (früher drei nacheinander); das Profil parallel dazu.
+  const [{ data: membership }, { data: profile }] = await Promise.all([
+    supabase
+      .from("business_members")
+      .select("role, business:businesses(*, subscription:subscriptions(*, plan:plans(*)))")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
     supabase.from("users").select("full_name").eq("id", user.id).maybeSingle(),
   ]);
 
-  const sub = subscription as BusinessContext["subscription"];
+  if (!membership?.business) return null;
+  const { subscription, ...business } = membership.business as Tables<"businesses"> & {
+    subscription: BusinessContext["subscription"] | BusinessContext["subscription"][];
+  };
+
+  // subscriptions.business_id ist unique, PostgREST liefert daher ein Objekt; ein Array wird trotzdem abgefangen.
+  const sub = (Array.isArray(subscription) ? (subscription[0] ?? null) : subscription) ?? null;
   return {
     userId: user.id,
-    email: user.email ?? "",
+    email: user.email,
     fullName: profile?.full_name ?? "",
     role: membership.role as Role,
-    business,
+    business: business as Tables<"businesses">,
     subscription: sub,
     can: (feature: Feature) => hasFeature(sub, feature),
   };
