@@ -8,8 +8,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AssistantForm, DocumentForm, DOC_KINDS, EditableDocument, EditableService, EmbedCode, ServiceForm, TestChat, WidgetForm } from "./forms";
-import { deleteDocument, deleteService, toggleDocument } from "./actions";
+import { AssistantForm, DocumentForm, DOC_KINDS, EditableDocument, EditableService, EmbedCode, ServiceForm, TestChat, WidgetForm } from "../forms";
+import { deleteDocument, deleteService, toggleDocument } from "../actions";
 
 export const metadata: Metadata = { title: "KI-Mitarbeiter" };
 
