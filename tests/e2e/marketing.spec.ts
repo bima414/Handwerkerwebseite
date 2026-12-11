@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("Startseite zeigt Kernbotschaft und Handlungsaufforderungen", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Dein digitaler Mitarbeiter");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Ihr digitaler Mitarbeiter");
   await expect(page.getByRole("link", { name: "Jetzt kostenlos testen" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Demo ansehen" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Funktionen entdecken" })).toBeVisible();
