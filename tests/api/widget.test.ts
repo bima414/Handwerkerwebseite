@@ -87,6 +87,14 @@ describe("Widget-Konfiguration", () => {
     await adminClient().from("business_settings").update({ widget_allowed_origins: ["https://elektro-a.de"] }).eq("business_id", a.businessId);
     expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://evil.example" }))).status).toBe(403);
     expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://elektro-a.de" }))).status).toBe(200);
+    // Betriebsseite auf der Plattform selbst: gleiche Herkunft ist immer erlaubt.
+    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "http://localhost:3000" }))).status).toBe(200);
+    const sameOrigin = req("GET", `/api/widget/config?business=${a.publicId}`);
+    sameOrigin.headers.set("sec-fetch-site", "same-origin");
+    expect((await configRoute.GET(sameOrigin)).status).toBe(200);
+    const crossSite = req("GET", `/api/widget/config?business=${a.publicId}`);
+    crossSite.headers.set("sec-fetch-site", "cross-site");
+    expect((await configRoute.GET(crossSite)).status).toBe(403);
     await adminClient().from("business_settings").update({ widget_allowed_origins: [] }).eq("business_id", a.businessId);
   });
 });

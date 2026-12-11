@@ -57,6 +57,8 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Angebote: Entwürfe mit Positionen, Freigabe (DB-erzwungen), Nummernkreis, Druck/PDF über Browser | 🟡 umgesetzt; KI-Entwurf aus Anfrage, PDF-Datei & E-Mail-Versand offen |
 | Rechnungen: Entwürfe, Übernahme aus Angeboten, Freigabe, Storno statt Löschung | 🟡 umgesetzt als Arbeitshilfe; GoBD/E-Rechnung (XRechnung/ZUGFeRD) offen – fachliche Prüfung nötig |
+| Betriebsseite unter /betrieb/… (Leistungen, Einzugsgebiet, Kontakt, Chat, Impressum, Datenschutzhinweise) | ✅ Datenschutztext vor Livegang anwaltlich prüfen |
+| Google-Unternehmensprofil: Website- und Terminlink, Bewertungslink, strukturierte Daten | ✅ von Hand; automatischer Abgleich über die Business Profile API vorbereitet, siehe GOOGLE-PROFIL.md |
 | WhatsApp Business Platform | ⬜ Meta-Business-Konto + Zugangsdaten nötig |
 | KI-Telefonassistent | ⬜ Telefonie-Anbieter nötig |
 | Weitere Branchen (SHK, Maler, Tischler …) | 🟡 Branchenfeld vorhanden; Branchentexte/Vorlagen offen |

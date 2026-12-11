@@ -25,10 +25,21 @@ export async function limit(req: NextRequest, scope: string, max: number, window
   if (!ok) throw new WidgetError(429, "rate_limited", "Zu viele Anfragen. Bitte warten Sie einen Moment.");
 }
 
-/** Löst den Betrieb auf und prüft die optionale Origin-Allowlist. */
+/**
+ * Anfrage von einer Seite dieser Plattform selbst (Betriebsseite unter /betrieb/...)?
+ * Browser senden bei gleicher Herkunft nicht immer einen Origin-Header, aber immer Sec-Fetch-Site.
+ * Beides kann eine fremde Webseite im Browser nicht fälschen.
+ */
+export function isSameOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  if (origin) return origin.toLowerCase() === req.nextUrl.origin.toLowerCase();
+  return req.headers.get("sec-fetch-site") === "same-origin";
+}
+
+/** Löst den Betrieb auf und prüft die optionale Origin-Allowlist (gilt nicht für die eigene Betriebsseite). */
 export async function businessFor(req: NextRequest, publicId: string): Promise<WidgetBusiness> {
   const wb = await resolveBusiness(publicId);
-  if (!isOriginAllowed(wb.settings, req.headers.get("origin"))) {
+  if (!isSameOrigin(req) && !isOriginAllowed(wb.settings, req.headers.get("origin"))) {
     throw new WidgetError(403, "origin", "Dieser Chat ist für diese Webseite nicht freigegeben.");
   }
   return wb;

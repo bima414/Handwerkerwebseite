@@ -114,6 +114,15 @@ describe("RLS-Katalog", () => {
     expect(fns.filter((f) => f.anon || f.authenticated || !f.service || f.definer)).toEqual([]);
   });
 
+  it("page_resolve (öffentliche Betriebsseite) ist nur für service_role ausführbar und kein SECURITY DEFINER", async () => {
+    const [row] = await rows<{ anon: boolean; authenticated: boolean; service: boolean; definer: boolean }>(`
+      select has_function_privilege('anon', 'public.page_resolve(text)', 'execute') as anon,
+             has_function_privilege('authenticated', 'public.page_resolve(text)', 'execute') as authenticated,
+             has_function_privilege('service_role', 'public.page_resolve(text)', 'execute') as service,
+             (select prosecdef from pg_proc where oid = 'public.page_resolve(text)'::regprocedure) as definer`);
+    expect(row).toEqual({ anon: false, authenticated: false, service: true, definer: false });
+  });
+
   it("der MFA-Hook ist nur für Supabase Auth ausführbar", async () => {
     const [row] = await rows<{ anon: boolean; authenticated: boolean; auth_admin: boolean }>(`
       select has_function_privilege('anon', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as anon,

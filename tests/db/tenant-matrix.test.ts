@@ -42,13 +42,14 @@ function rowFor(table: TenantTable, ids: Record<string, string>): Record<string,
     case "business_settings": return {};
     case "subscriptions": return { plan_id: "basic" };
     case "business_members": return { role: "staff" };
+    case "business_pages": return { slug: `matrix-${randomUUID().slice(0, 8)}`, legal_name: "Elektro B GmbH", published: true };
   }
 }
 
 /** Filter, der genau die angelegte Zeile von B trifft. */
 function matchFor(table: TenantTable): Record<string, unknown> {
   const row = seeded.get(table)!;
-  if (table === "business_settings" || table === "subscriptions") return { business_id: b.businessId };
+  if (table === "business_settings" || table === "subscriptions" || table === "business_pages") return { business_id: b.businessId };
   if (table === "business_members") return { business_id: b.businessId, user_id: b.userId };
   return { id: row.id };
 }

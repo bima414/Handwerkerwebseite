@@ -4,7 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
+  Bot, CalendarDays, CreditCard, FileText, Globe, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
 } from "lucide-react";
 import { HIDDEN_FEATURES } from "@/lib/billing/features";
 import { NAV_ITEMS } from "./nav-items";
@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS = {
   layout: LayoutDashboard, bot: Bot, inbox: Inbox, users: Users, calendar: CalendarDays, messages: MessagesSquare,
-  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard,
+  star: Star, file: FileText, globe: Globe, receipt: Receipt, settings: Settings, card: CreditCard,
 } as const;
 
 type Props = { lockedFeatures: string[]; badges: Record<string, number> };

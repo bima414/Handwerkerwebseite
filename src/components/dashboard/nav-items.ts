@@ -12,6 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/feedback", label: "Feedback", icon: "star", feature: "feedback" },
   { href: "/dashboard/angebote", label: "Angebote", icon: "file", feature: "offers" },
   { href: "/dashboard/rechnungen", label: "Rechnungen", icon: "receipt", feature: "invoices" },
+  { href: "/dashboard/betriebsseite", label: "Betriebsseite", icon: "globe" },
   { href: "/dashboard/einstellungen", label: "Einstellungen", icon: "settings" },
   { href: "/dashboard/abonnement", label: "Abonnement", icon: "card" },
 ];

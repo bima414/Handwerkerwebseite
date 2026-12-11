@@ -113,7 +113,10 @@
     ".err{color:#c62828;font-size:12px}.typing{font-size:12px;color:#5b6780;align-self:flex-start}" +
     ".brand{font-size:11px;color:#8a94a8;text-align:center;padding:4px 0 8px;background:#fff}" +
     ".hp{position:absolute;left:-9999px;height:0;overflow:hidden}";
-  root.appendChild(el("style", { text: css }));
+  var styleEl = el("style", { text: css });
+  // Seiten mit Content Security Policy (z. B. die Betriebsseite) geben dem Script eine Nonce mit; das Stylesheet übernimmt sie.
+  if (script.nonce) styleEl.nonce = script.nonce;
+  root.appendChild(styleEl);
 
   var chatIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
   var launcher = el("button", { class: "launcher", type: "button", "aria-label": "Chat öffnen" });
@@ -367,7 +370,18 @@
       }
       applyColor();
       loadSession();
-      var mount = function () { document.body.appendChild(host); };
+      var mount = function () {
+        document.body.appendChild(host);
+        // Knöpfe der Seite mit data-handwerkai-open (z. B. "Chat starten" auf der Betriebsseite) und
+        // Links auf ...#chat (z. B. "Termin vereinbaren" im Google-Unternehmensprofil) öffnen das Fenster.
+        document.addEventListener("click", function (e) {
+          var t = e.target && e.target.closest ? e.target.closest("[data-handwerkai-open]") : null;
+          if (!t) return;
+          e.preventDefault();
+          openPanel();
+        });
+        if (window.location.hash === "#chat") openPanel();
+      };
       if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
     })
     .catch(function () {});

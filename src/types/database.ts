@@ -115,6 +115,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"business_pages": {
+                  Row: {
+                    "about": string,"business_id": string,"chamber": string,"created_at": string,"google_profile_url": string | null,"headline": string,"legal_name": string,"legal_representative": string,"professional_title": string,"published": boolean,"published_at": string | null,"register_entry": string,"show_opening_hours": boolean,"slug": string,"updated_at": string,"vat_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string,"business_id": string,"chamber"?: string,"created_at"?: string,"google_profile_url"?: string | null,"headline"?: string,"legal_name"?: string,"legal_representative"?: string,"professional_title"?: string,"published"?: boolean,"published_at"?: string | null,"register_entry"?: string,"show_opening_hours"?: boolean,"slug": string,"updated_at"?: string,"vat_id"?: string
+                  }
+                  Update: {
+                    "about"?: string,"business_id"?: string,"chamber"?: string,"created_at"?: string,"google_profile_url"?: string | null,"headline"?: string,"legal_name"?: string,"legal_representative"?: string,"professional_title"?: string,"published"?: boolean,"published_at"?: string | null,"register_entry"?: string,"show_opening_hours"?: boolean,"slug"?: string,"updated_at"?: string,"vat_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_pages_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: true
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"business_settings": {
                   Row: {
                     "appointment_auto_confirm": boolean,"assistant_name": string,"booking_horizon_days": number,"buffer_minutes": number,"business_id": string,"data_retention_days": number,"default_appointment_minutes": number,"display_phone": string | null,"emergency_info": string,"escalation_rules": string,"excluded_services": string,"greeting": string,"holiday_state": string,"min_notice_hours": number,"opening_hours": NonNullable<Json>,"privacy_policy_url": string | null,"service_area": string,"timezone": string,"updated_at": string,"widget_allowed_origins": (string)[],"widget_enabled": boolean
@@ -716,6 +736,9 @@ isOneToOne: false
                            },
 "hook_mfa_verification_attempt":
 { Args: { "event": Json }; Returns: Json
+                           },
+"page_resolve":
+{ Args: { "p_slug": string }; Returns: Json
                            },
 "purge_expired_conversations":
 { Args: Record<PropertyKey, never>; Returns: number

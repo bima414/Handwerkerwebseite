@@ -28,6 +28,7 @@ const AUTH = pagesUnder("(auth)", "");
 const DASHBOARD = pagesUnder("dashboard", "/dashboard");
 
 let tenant: TestTenant;
+const PAGE_SLUG = `csp-seite-${Date.now()}`;
 let admin: TestAdmin;
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
@@ -38,6 +39,7 @@ test.beforeAll(async () => {
   await db.from("businesses").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", tenant.businessId);
   await db.from("subscriptions").update({ plan_id: "premium", status: "active" }).eq("business_id", tenant.businessId);
   admin = await createPlatformAdmin({ withFactor: false, label: "csp" });
+  await db.from("business_pages").insert({ business_id: tenant.businessId, slug: PAGE_SLUG, legal_name: "Elektro CSP GmbH", published: true, google_profile_url: "https://maps.app.goo.gl/x" });
 });
 test.afterAll(async () => {
   await deleteTenant(tenant);
@@ -138,6 +140,8 @@ test("beim Durchklicken von Website, Login und Dashboard entstehen keine Verstö
     found.push(...(await violations(page)).map((v) => `${p}: ${v}`));
   };
   for (const p of [...MARKETING, "/login", "/registrieren", "/passwort-vergessen"]) await visit(p);
+  // Betriebsseite mit Chatfenster (Widget, strukturierte Daten, Markenfarbe)
+  for (const p of [`/betrieb/${PAGE_SLUG}#chat`, `/betrieb/${PAGE_SLUG}/impressum`, `/betrieb/${PAGE_SLUG}/datenschutz`]) await visit(p);
 
   await page.goto("/login");
   await page.getByLabel("E-Mail-Adresse", { exact: true }).fill(tenant.email);
