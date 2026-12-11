@@ -4,7 +4,7 @@ export function ChatPreview() {
     { from: "kunde", text: "Hallo, bei uns fliegt ständig die Sicherung raus, sobald der Wasserkocher läuft. Können Sie vorbeikommen?" },
     { from: "ki", text: "Das klingt nach einer Überlastung des Stromkreises oder einem defekten Gerät. Wir prüfen das gern vor Ort. Riecht es verbrannt oder ist etwas heiß geworden? Dann bitte den Stromkreis abgeschaltet lassen." },
     { from: "kunde", text: "Nein, nichts Auffälliges. Was kostet das ungefähr?" },
-    { from: "ki", text: "Einen verbindlichen Preis kann ich Ihnen hier nicht nennen – der hängt vom Befund ab. Ich kann aber direkt einen Termin für die Fehlersuche anfragen. Passt Ihnen Dienstag, 10:00 Uhr?" },
+    { from: "ki", text: "Einen verbindlichen Preis kann ich Ihnen hier nicht nennen, er hängt vom Befund ab. Gern nehme ich einen Terminwunsch für die Fehlersuche auf. Unten sehen Sie freie Zeiten, unser Team bestätigt den Termin." },
   ];
   return (
     <div className="relative mx-auto w-full max-w-md rounded-2xl border border-white/10 bg-white p-4 text-left text-sm text-foreground shadow-2xl">

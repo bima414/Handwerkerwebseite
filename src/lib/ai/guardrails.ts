@@ -4,26 +4,45 @@ import type { BusinessKnowledge } from "./schema";
  * Deterministische Schutzregeln – laufen VOR und NACH dem Sprachmodell und sind unabhängig von dessen Verhalten.
  */
 
+/*
+ * Hinweis zu den Mustern: \b in JavaScript kennt keine Umlaute und kein ß. Wortgrenzen
+ * werden deshalb mit NB und NA geschrieben (kein Buchstabe davor bzw. danach).
+ * Wörter, die einen Notfall nur enthalten, aber ein normales Verkaufsthema sind
+ * (Rauchmelder, Brandschutz, Feuerlöscher), dürfen nicht auslösen.
+ */
+const NB = "(?<![a-zäöüß])"; // kein Buchstabe davor
+const NA = "(?![a-zäöüß])"; // kein Buchstabe danach
+const ELECTRIC =
+  "(steckdose|stecker|schalter|sicherung|verteiler|zählerschrank|kabel|(?<!wasser|abwasser|heizungs|gas|zu|ab)leitung|lampe|leuchte|elektrik)";
+
 const EMERGENCY_PATTERNS = [
-  /strom\s*schlag/i,
-  /stromunfall/i,
-  /\b(brand|brennt|feuer|flammen)\b/i,
-  /\b(rauch|qualm|schmor|verschmort|brandgeruch|riecht verbrannt)/i,
-  /\bfunken\b|funkt\b|funkenflug/i,
-  /bewusstlos|verletzt|atmet nicht/i,
-  /offene?\s+(kabel|leitung|drähte)/i,
-  /\bwasser\b.{0,40}\b(steckdose|sicherungskasten|verteiler|leitung)/i,
+  /strom\s*schlag|stromunfall|elektrisiert/i,
+  // "Brand", "Feuer", "Flammen" nur als eigenes Wort, nicht in "Brandschutz", "Feuerlöscher", "Feuer-Rauchwarnmelder".
+  new RegExp(`${NB}(brand|brennt|brennen|feuer|flammen)${NA}(?!-)`, "i"),
+  // Rauch/Qualm als Ereignis, aber nicht Rauchmelder, Rauchwarnmelder, Rauchabzug, Rauchverbot, Raucher.
+  new RegExp(`${NB}(rauch|qualm)(?!(warn)?melder|abzug|verbot|frei|er)`, "i"),
+  /schmor|verschmort|brandgeruch|riecht verbrannt|verbrannt riecht|geruch nach verbrannt/i,
+  /\bfunken\b|funkenflug|sprüht funken/i,
+  /bewusstlos|atmet nicht|(?<![a-zäöüß])(ist|wurde|sich) verletzt|verletzte/i,
+  // Wasser an oder in der Elektrik, in beiden Reihenfolgen. "Wasserkocher" zählt nicht (Wortgrenze).
+  new RegExp(`${NB}wasser${NA}.{0,60}(in|an|aus|hinter|im|am|unter|neben|über|bei|auf|bis|zum|zur|vom|ins)${NA}.{0,15}${ELECTRIC}`, "i"),
+  new RegExp(`${ELECTRIC}.{0,40}(${NB}nass|${NB}feucht|unter wasser|wasser (drin|drauf|reingelaufen|eingedrungen|gelaufen))`, "i"),
+  // Heiße, glühende oder geschmolzene Teile an der Elektrik.
+  new RegExp(`${ELECTRIC}.{0,30}((ist|wird|sind|werden|wurde)${NA}.{0,15}(heiß|heiss|glühend)|glüht|schmilzt|geschmolzen|knistert|brutzelt)`, "i"),
   /gasgeruch|riecht nach gas/i,
 ];
 
 const COMPLAINT_PATTERNS = [
-  /beschwer/i,
+  /beschwerde|beschweren|beschwert/i,
   /reklamation|reklamier/i,
   /unzufrieden|enttäuscht|verärgert|frechheit|unverschämt/i,
   /\b(anwalt|rechtsanwalt|verbraucherzentrale|klage)\b/i,
-  /schadensersatz|schaden(s)?meldung|mangel(haft)?/i,
+  /schadensersatz|schaden(s)?meldung/i,
+  // "Mangel"/"Mängel" nur als eigenes Wort, nicht in "Fachkräftemangel".
+  new RegExp(`${NB}(mangel|mängel|mangelhaft)${NA}`, "i"),
   /(rechnung|abrechnung).{0,40}(falsch|zu hoch|fehler)/i,
-  /geld zurück|erstattung/i,
+  // "Erstattung" nur als eigenes Wort, nicht "Kostenerstattung" (z. B. KfW-Förderung).
+  new RegExp(`geld zurück|${NB}erstattung${NA}|zurückerstatt`, "i"),
 ];
 
 export function detectEmergency(text: string): boolean {

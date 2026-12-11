@@ -5,7 +5,7 @@ import { ChatPreview } from "@/components/marketing/chat-preview";
 import { CtaBand, Section, SectionHeading } from "@/components/marketing/sections";
 
 const PROBLEMS = [
-  { icon: PhoneOff, title: "Anrufe auf der Baustelle verpasst", text: "Wer gerade im Verteiler steht, kann nicht ans Telefon. Der Kunde ruft beim Nächsten an." },
+  { icon: PhoneOff, title: "Auf der Baustelle nicht erreichbar", text: "Wer gerade im Verteiler steht, kann nicht ans Telefon. Der Kunde sucht auf Ihrer Website nach Antworten, findet dort niemanden und fragt beim Nächsten an." },
   { icon: Clock, title: "Anfragen kommen abends", text: "Viele Kunden melden sich nach Feierabend. Bis zum nächsten Morgen ist die Anfrage oft kalt." },
   { icon: Inbox, title: "Zettelwirtschaft im Büro", text: "Rückrufbitten, Terminwünsche und Rückfragen verteilen sich auf Notizblock, Mailbox und WhatsApp." },
 ];
@@ -44,7 +44,7 @@ export default function HomePage() {
               <Zap className="size-3.5 text-highlight" /> Für Elektrobetriebe entwickelt
             </p>
             <h1 className="text-4xl leading-tight font-semibold text-white sm:text-6xl">
-              Dein digitaler Mitarbeiter. <span className="text-highlight">Rund um die Uhr</span> für deinen Handwerksbetrieb.
+              Ihr digitaler Mitarbeiter. <span className="text-highlight">Rund um die Uhr</span> für Ihren Handwerksbetrieb.
             </h1>
             <p className="mt-6 max-w-xl text-lg text-white/75">
               HandwerkAI beantwortet Kundenanfragen auf Ihrer Website, nimmt Terminwünsche auf und sortiert alles übersichtlich für Ihr Team – auch abends und am Wochenende.
