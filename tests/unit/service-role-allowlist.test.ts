@@ -31,6 +31,7 @@ const ALLOWED: Record<string, string> = {
   "src/app/admin/support/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/tarife/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/fehler/page.tsx": "Plattform-Admin nach requireAdmin()",
+  "src/lib/integrations/google-calendar.ts": "Verschlüsselte Google-Zugänge (integration_secrets nur für service_role), immer mit business_id-Filter",
 };
 
 function walk(dir: string): string[] {

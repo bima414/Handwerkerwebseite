@@ -10,12 +10,23 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate, formatTime, formatWeekday, TIMEZONE } from "@/lib/format";
 import { formatInTimeZone } from "date-fns-tz";
-import { setAppointmentStatus, deleteTimeOff } from "../actions";
+import { setAppointmentStatus, deleteTimeOff, disconnectGoogleCalendar } from "../actions";
+import { googleCalendarConfigured } from "@/lib/integrations/google-calendar";
 import { AppointmentForm, RulesForm, TimeOffForm } from "../forms";
 
 export const metadata: Metadata = { title: "Termine" };
 
-type Search = Promise<{ anfrage?: string; ansicht?: string }>;
+type Search = Promise<{ anfrage?: string; ansicht?: string; google?: string }>;
+
+const GOOGLE_MESSAGES: Record<string, { text: string; ok: boolean }> = {
+  verbunden: { ok: true, text: "Google Kalender ist verbunden. Belegte Zeiten aus Google bietet die KI nicht mehr an, bestätigte Termine erscheinen in Ihrem Kalender." },
+  "nur-lesen": { ok: true, text: "Google Kalender ist verbunden, aber nur zum Lesen. Bestätigte Termine werden nicht in Google eingetragen. Für das Eintragen bitte neu verbinden und beide Häkchen setzen." },
+  abgebrochen: { ok: false, text: "Die Verbindung mit Google wurde abgebrochen." },
+  abgelaufen: { ok: false, text: "Die Anmeldung bei Google hat zu lange gedauert oder kam aus einem anderen Browser. Bitte erneut verbinden." },
+  "keine-berechtigung": { ok: false, text: "Nur Inhaber und Administratoren können den Google Kalender verbinden." },
+  "nicht-eingerichtet": { ok: false, text: "Die Google-Anbindung ist auf dem Server noch nicht eingerichtet." },
+  fehler: { ok: false, text: "Google hat die Verbindung nicht bestätigt. Bitte später erneut versuchen." },
+};
 
 function StatusButton({ id, status, label, variant = "outline" }: { id: string; status: string; label: string; variant?: "outline" | "default" | "ghost" }) {
   return (
@@ -43,7 +54,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
       </>
     );
   }
-  const { anfrage, ansicht } = await searchParams;
+  const { anfrage, ansicht, google: googleResult } = await searchParams;
   const past = ansicht === "erledigt";
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const supabase = await createClient();
@@ -63,7 +74,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
     anfrage
       ? supabase.from("leads").select("id, concern, customer_name").eq("id", anfrage).eq("business_id", ctx.business.id).maybeSingle()
       : Promise.resolve({ data: null }),
-    supabase.from("integrations").select("status, connected_at").eq("business_id", ctx.business.id).eq("provider", "google_calendar").maybeSingle(),
+    supabase.from("integrations").select("status, connected_at, last_error, metadata").eq("business_id", ctx.business.id).eq("provider", "google_calendar").maybeSingle(),
   ]);
 
   const groups = new Map<string, NonNullable<typeof appointments>>();
@@ -73,6 +84,10 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
   }
   const requested = (appointments ?? []).filter((a) => a.status === "requested").length;
   const googleConnected = google?.status === "connected";
+  const googleError = google?.status === "error";
+  const googleCanWrite = (google?.metadata as { can_write?: boolean } | null)?.can_write === true;
+  const googleReady = googleCalendarConfigured();
+  const googleMessage = googleResult ? GOOGLE_MESSAGES[googleResult] : undefined;
 
   return (
     <>
@@ -214,14 +229,46 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
             <CardHeader>
               <CardTitle className="flex items-center justify-between gap-2">
                 Google Kalender
-                <Badge variant={googleConnected ? "success" : "outline"}>{googleConnected ? "Verbunden" : "Nicht verbunden"}</Badge>
+                <Badge variant={googleConnected ? "success" : googleError ? "danger" : "outline"}>
+                  {googleConnected ? "Verbunden" : googleError ? "Fehler" : "Nicht verbunden"}
+                </Badge>
               </CardTitle>
               <CardDescription>
                 {googleConnected
-                  ? "Termine werden mit Ihrem Google Kalender abgeglichen."
-                  : "Die Synchronisation ist technisch vorbereitet, aber noch nicht eingerichtet. Dafür wird eine Google-OAuth-App benötigt. Bis dahin gilt ausschließlich der HandwerkAI-Kalender."}
+                  ? googleCanWrite
+                    ? "Belegte Zeiten aus Ihrem Google Kalender bietet die KI nicht an. Termine, die Sie hier bestätigen, erscheinen dort als „Kundentermin (HandwerkAI)“, ohne Kundendaten."
+                    : "Belegte Zeiten aus Ihrem Google Kalender bietet die KI nicht an. Bestätigte Termine werden nicht in Google eingetragen (nur Lesezugriff erteilt)."
+                  : googleError
+                    ? google?.last_error ?? "Google hat den Zugriff beendet. Bitte neu verbinden. Solange bietet der Website-Chat keine Termine an."
+                    : "Verbinden Sie Ihren Google Kalender, damit die KI keine Zeiten vorschlägt, an denen Sie schon verplant sind. HandwerkAI sieht dabei nur „belegt von bis“, keine Titel oder Orte Ihrer Termine."}
               </CardDescription>
             </CardHeader>
+            <CardContent className="space-y-3">
+              {googleMessage && (
+                <p role="status" className={`rounded-md px-3 py-2 text-sm ${googleMessage.ok ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`}>
+                  {googleMessage.text}
+                </p>
+              )}
+              {!canManage ? (
+                <p className="text-sm text-muted-foreground">Nur Inhaber und Administratoren können den Kalender verbinden.</p>
+              ) : !googleReady ? (
+                <p className="text-sm text-muted-foreground">Die Google-Anbindung ist auf dem Server noch nicht eingerichtet.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {/* Normaler Link statt Formular: Die Weiterleitung zu Google ist eine Navigation, kein Formularversand (CSP form-action). */}
+                  <Button asChild size="sm" variant={googleConnected ? "outline" : "default"}>
+                    <a href="/api/integrations/google/start">{googleConnected || googleError ? "Neu verbinden" : "Google Kalender verbinden"}</a>
+                  </Button>
+                  {(googleConnected || googleError) && (
+                    <form action={disconnectGoogleCalendar}>
+                      <Button type="submit" size="sm" variant="ghost">
+                        Trennen
+                      </Button>
+                    </form>
+                  )}
+                </div>
+              )}
+            </CardContent>
           </Card>
         </div>
       </div>

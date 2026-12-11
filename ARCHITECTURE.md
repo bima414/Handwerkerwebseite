@@ -169,8 +169,12 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 * **Doppelbuchungsschutz doppelt**: Verfügbarkeitsberechnung + Exclusion-Constraint
   `appointments_no_overlap` (GiST) über den belegten Zeitraum inkl. Puffer.
 * Bestätigung automatisch oder zur Freigabe (`appointment_auto_confirm`).
-* Google Calendar: Tabelle `integrations` + `appointments.external_event_id` vorbereitet; Status
-  „verbunden“ ist per Constraint nur mit `connected_at` möglich und nur serverseitig setzbar.
+* Google Calendar (siehe GOOGLE_KALENDER.md): OAuth mit PKCE und signiertem State-Cookie
+  (`/api/integrations/google/start` und `/callback`, nur Inhaber/Admin mit Terminassistent). Refresh-Token
+  AES-256-GCM-verschlüsselt in `integration_secrets` (nur service_role; Betriebs-ID als AAD), Schlüssel nur in
+  `INTEGRATION_ENCRYPTION_KEY`. Widget-Slots ziehen Google-freeBusy als zusätzliche Belegung ab; ist Google nicht
+  lesbar, liefert `/api/widget/slots` 503 statt womöglich belegter Zeiten. Bestätigte Termine werden ohne
+  Kundendaten eingetragen (`external_event_id`), Absagen löschen den Eintrag. Status „verbunden“ setzt nur der Server.
 
 ## 8. Abonnements & Feature-Gating
 

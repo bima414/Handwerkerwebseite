@@ -39,7 +39,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
 | Interne Benachrichtigungen | ✅ |
 | E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | ⬜ Anbieter (z. B. Postmark/Brevo, EU) wählen – **Freigabe nötig** |
-| Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |
+| Google-Calendar-Synchronisation | 🟡 implementiert (belegte Zeiten lesen, bestätigte Termine eintragen); OAuth-App in Google Cloud fehlt noch, siehe GOOGLE_KALENDER.md |
 
 ## Phase 4 – Monetarisierung
 
