@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     await limit(req, `poll:${conversationId}`, 60, 60);
     const wb = await businessFor(req, publicId);
     const conv = await authorizeConversation(wb, conversationId, req.headers.get("x-widget-token"));
-    const messages = await listMessages(wb, conversationId, after && !Number.isNaN(Date.parse(after)) ? after : undefined);
+    const messages = await listMessages(wb, conv, after && !Number.isNaN(Date.parse(after)) ? after : undefined);
     return json({ status: conv.status, messages });
   });
 }
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       throw new WidgetError(429, "rate_limited", "Der Chat ist heute stark ausgelastet. Bitte rufen Sie uns an.");
     }
     const conv = await authorizeConversation(wb, body.conversation, req.headers.get("x-widget-token"));
-    const result = await handleCustomerMessage(wb, body.conversation, conv.status, body.content);
+    const result = await handleCustomerMessage(wb, conv, body.content);
     return json(result);
   });
 }
