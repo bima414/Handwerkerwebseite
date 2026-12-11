@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
 } from "lucide-react";
+import { HIDDEN_FEATURES } from "@/lib/billing/features";
 import { NAV_ITEMS } from "./nav-items";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ function NavList({ lockedFeatures, badges, onNavigate }: Props & { onNavigate?: 
   const pathname = usePathname();
   return (
     <nav className="grid gap-0.5" aria-label="Hauptnavigation">
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter((item) => !item.feature || !HIDDEN_FEATURES.includes(item.feature)).map((item) => {
         const Icon = ICONS[item.icon as keyof typeof ICONS];
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const locked = item.feature && lockedFeatures.includes(item.feature);

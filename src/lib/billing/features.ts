@@ -18,6 +18,13 @@ export const FEATURES = {
 
 export type Feature = keyof typeof FEATURES;
 
+/**
+ * Funktionen, die vorerst nicht beworben und nicht im Menü gezeigt werden (Entscheidung 2026-12-11).
+ * Angebote und Rechnungen bleiben im Code und unter ihrer Adresse erreichbar, bis klar ist,
+ * ob sie ausgebaut (E-Rechnung) oder an bestehende Handwerkersoftware angebunden werden.
+ */
+export const HIDDEN_FEATURES: readonly Feature[] = ["offers", "invoices"];
+
 export type SubscriptionStatus =
   | "trialing"
   | "active"

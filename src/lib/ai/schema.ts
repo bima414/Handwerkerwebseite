@@ -20,6 +20,8 @@ export type ChatTurn = { role: "customer" | "assistant" | "staff"; content: stri
 
 export type BusinessKnowledge = {
   businessName: string;
+  /** Branche aus businesses.industry, steuert branchenabhängige Regeln. */
+  industry: string;
   assistantName: string;
   phone: string | null;
   serviceArea: string;

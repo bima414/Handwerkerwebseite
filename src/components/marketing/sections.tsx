@@ -38,7 +38,7 @@ export function CtaBand() {
       <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
         <div>
           <h2 className="text-3xl font-semibold text-white">Testen Sie Ihren digitalen Mitarbeiter 14 Tage kostenlos.</h2>
-          <p className="mt-2 text-white/70">Keine Zahlungsdaten nötig. Geführte Einrichtung in wenigen Schritten.</p>
+          <p className="mt-2 text-white/70">Keine Abbuchung in der Testphase. Geführte Einrichtung in wenigen Schritten.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button asChild size="lg" className="bg-highlight text-navy-950 hover:bg-highlight/90">
