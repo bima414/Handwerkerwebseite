@@ -5,6 +5,7 @@ export const TENANT_TABLES = [
   "appointments",
   "business_members",
   "business_settings",
+  "channel_numbers",
   "conversations",
   "customers",
   "error_logs",

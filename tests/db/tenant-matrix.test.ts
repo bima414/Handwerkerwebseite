@@ -42,6 +42,7 @@ function rowFor(table: TenantTable, ids: Record<string, string>): Record<string,
     case "business_settings": return {};
     case "subscriptions": return { plan_id: "basic" };
     case "business_members": return { role: "staff" };
+    case "channel_numbers": return { channel: "phone", provider: "twilio", external_id: `+4930${Math.floor(Math.random() * 1e8)}` };
   }
 }
 

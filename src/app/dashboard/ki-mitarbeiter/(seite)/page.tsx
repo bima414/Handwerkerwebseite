@@ -18,11 +18,14 @@ export default async function AssistantPage() {
   const supabase = await createClient();
   const bid = ctx.business.id;
   const canEdit = ctx.role !== "staff";
-  const [{ data: settings }, { data: services }, { data: docs }] = await Promise.all([
+  const [{ data: settings }, { data: services }, { data: docs }, { data: numbers }] = await Promise.all([
     supabase.from("business_settings").select("*").eq("business_id", bid).single(),
     supabase.from("services").select("*").eq("business_id", bid).order("name"),
     supabase.from("knowledge_documents").select("*").eq("business_id", bid).order("kind").order("created_at"),
+    supabase.from("channel_numbers").select("id, channel, display_number, external_id, is_active").eq("business_id", bid).order("created_at"),
   ]);
+  const phoneNumbers = (numbers ?? []).filter((n) => n.channel === "phone" && n.is_active);
+  const whatsappNumbers = (numbers ?? []).filter((n) => n.channel === "whatsapp" && n.is_active);
   if (!settings) return null;
   const aiConfigured = integrations.aiConfigured();
   const embed = `<script\n  src="${serverEnv.appUrl}/widget.js"\n  data-business-id="${ctx.business.public_id}"\n  async>\n</script>`;
@@ -135,6 +138,37 @@ export default async function AssistantPage() {
             </CardHeader>
             <CardContent>
               <TestChat aiConfigured={aiConfigured} />
+            </CardContent>
+          </Card>
+          <Card id="telefon">
+            <CardHeader>
+              <CardTitle>Telefon und WhatsApp</CardTitle>
+              <CardDescription>Der KI-Mitarbeiter nimmt Anrufe an, wenn Sie nicht rangehen, und beantwortet WhatsApp-Nachrichten. Anfragen landen hier im Dashboard.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3 text-sm">
+              {phoneNumbers.length === 0 && whatsappNumbers.length === 0 ? (
+                <p className="text-muted-foreground">Noch nicht eingerichtet. Wir richten Telefon und WhatsApp für Sie ein, wenn Ihr Tarif es enthält.</p>
+              ) : null}
+              {phoneNumbers.map((n) => {
+                const target = n.external_id.replace(/\s/g, "");
+                return (
+                  <div key={n.id} className="grid gap-1">
+                    <p className="font-medium">KI-Telefonnummer: {n.display_number || n.external_id}</p>
+                    <p className="text-muted-foreground">
+                      Stellen Sie an Ihrem Telefon eine Rufumleitung bei Nichtannahme auf diese Nummer ein. Ihre Kunden rufen weiter Ihre gewohnte Nummer an.
+                    </p>
+                    <p className="text-muted-foreground">
+                      Handy: Wählen Sie <code className="rounded bg-muted px-1">**61*{target}*11*20#</code> und drücken Sie die Anruftaste (Umleitung nach 20 Sekunden). Ausschalten mit{" "}
+                      <code className="rounded bg-muted px-1">##61#</code>. Festnetz: im Router (z. B. Rufumleitung „bei Nichtmelden“) oder beim Telefonanbieter.
+                    </p>
+                  </div>
+                );
+              })}
+              {whatsappNumbers.map((n) => (
+                <p key={n.id} className="font-medium">
+                  WhatsApp aktiv{n.display_number ? ` unter ${n.display_number}` : ""}
+                </p>
+              ))}
             </CardContent>
           </Card>
           <Card id="widget">

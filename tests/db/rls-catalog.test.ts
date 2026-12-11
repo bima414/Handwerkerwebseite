@@ -114,6 +114,26 @@ describe("RLS-Katalog", () => {
     expect(fns.filter((f) => f.anon || f.authenticated || !f.service || f.definer)).toEqual([]);
   });
 
+  it("Telefon- und WhatsApp-Funktionen sind nur für service_role ausführbar", async () => {
+    const fns = await rows<{ fn: string; anon: boolean; authenticated: boolean; service: boolean; definer: boolean }>(`
+      select p.oid::regprocedure::text as fn,
+             has_function_privilege('anon', p.oid, 'execute') as anon,
+             has_function_privilege('authenticated', p.oid, 'execute') as authenticated,
+             has_function_privilege('service_role', p.oid, 'execute') as service,
+             p.prosecdef as definer
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'channel\\_%'`);
+    expect(fns.length).toBe(4);
+    expect(fns.filter((f) => f.anon || f.authenticated || !f.service || f.definer)).toEqual([]);
+  });
+
+  it("channel_numbers: Betriebe dürfen nur lesen, channel_events gar nicht", async () => {
+    const grants = await rows<{ table_name: string; privilege_type: string }>(`
+      select table_name, privilege_type from information_schema.role_table_grants
+      where grantee = 'authenticated' and table_schema = 'public' and table_name in ('channel_numbers', 'channel_events') order by 1, 2`);
+    expect(grants).toEqual([{ table_name: "channel_numbers", privilege_type: "SELECT" }]);
+  });
+
   it("der MFA-Hook ist nur für Supabase Auth ausführbar", async () => {
     const [row] = await rows<{ anon: boolean; authenticated: boolean; auth_admin: boolean }>(`
       select has_function_privilege('anon', 'public.hook_mfa_verification_attempt(jsonb)', 'execute') as anon,

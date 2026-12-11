@@ -57,8 +57,8 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Angebote: Entwürfe mit Positionen, Freigabe (DB-erzwungen), Nummernkreis, Druck/PDF über Browser | 🟡 umgesetzt; KI-Entwurf aus Anfrage, PDF-Datei & E-Mail-Versand offen |
 | Rechnungen: Entwürfe, Übernahme aus Angeboten, Freigabe, Storno statt Löschung | 🟡 umgesetzt als Arbeitshilfe; GoBD/E-Rechnung (XRechnung/ZUGFeRD) offen – fachliche Prüfung nötig |
-| WhatsApp Business Platform | ⬜ Meta-Business-Konto + Zugangsdaten nötig |
-| KI-Telefonassistent | ⬜ Telefonie-Anbieter nötig |
+| WhatsApp Business Platform (Meta Cloud API) | 🟡 gebaut und getestet, ausgeschaltet; Meta-Konto, Verifizierung und AVV nötig (TELEFON-WHATSAPP.md) |
+| KI-Telefonassistent (Twilio, Rufumleitung bei Nichtannahme) | 🟡 gebaut und getestet, ausgeschaltet; Twilio-Konto, Ortsnummer (nur mit Gewerbe) und AVV nötig (TELEFON-WHATSAPP.md) |
 | Weitere Branchen (SHK, Maler, Tischler …) | 🟡 Branchenfeld vorhanden; Branchentexte/Vorlagen offen |
 | Mitarbeiter einladen (mehrere Nutzer je Betrieb) | ⬜ Datenmodell vorhanden |
 | MFA (TOTP) für Plattform-Admins erzwingen | 🟡 umgesetzt; Fehlversuch-Hook gehostet erst ab Supabase Teams |

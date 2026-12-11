@@ -1,4 +1,4 @@
-import { buildSystemPrompt, knowledgeText } from "./prompt";
+import { buildSystemPrompt, knowledgeText, type AssistantChannel } from "./prompt";
 import {
   cleanEmail, cleanName, cleanPhone, complaintReply, containsBindingCommitment, containsUnknownPrices, detectComplaint,
   detectEmergency, emergencyReply, PRICE_FALLBACK_REPLY, SAFE_FALLBACK_REPLY,
@@ -36,8 +36,12 @@ export async function generateAssistantReply(params: {
   knowledge: BusinessKnowledge;
   history: ChatTurn[];
   provider: LLMProvider | null;
+  /** Kanal der Unterhaltung (Standard: Website-Chat). */
+  channel?: AssistantChannel;
+  /** Nur Telefon: Ist die Rufnummer des Anrufers bekannt? */
+  callerNumberKnown?: boolean;
 }): Promise<AssistantResult> {
-  const { knowledge, history, provider } = params;
+  const { knowledge, history, provider, channel = "widget", callerNumberKnown = true } = params;
   const lastCustomer = [...history].reverse().find((t) => t.role === "customer")?.content ?? "";
   const meta = { provider: provider?.name ?? "none", model: provider?.model ?? "none" };
 
@@ -52,7 +56,7 @@ export async function generateAssistantReply(params: {
     return { reply: DISABLED_REPLY, intent: "other", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: null, outcome: "disabled", usage: ZERO, ...meta };
   }
 
-  const result = await provider.generate(buildSystemPrompt(knowledge), history);
+  const result = await provider.generate(buildSystemPrompt(knowledge, channel, callerNumberKnown), history);
   if (!result.output) {
     return { reply: SAFE_FALLBACK_REPLY, intent: "other", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: null, outcome: "error", usage: result.usage, ...meta };
   }
