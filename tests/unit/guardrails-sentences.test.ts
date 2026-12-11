@@ -21,6 +21,8 @@ const EMERGENCIES = [
   "Die Lampe sprüht Funken",
   "Starke Rauchentwicklung am Zählerschrank",
   "Es riecht nach Gas",
+  "Im Treppenhaus riecht es stark nach Gas",
+  "Wir haben einen Wasserrohrbruch in der Küche",
   "Mein Sohn wurde elektrisiert",
 ];
 

@@ -1,3 +1,4 @@
+import { industryRules } from "./industry";
 import type { BusinessKnowledge } from "./schema";
 
 /**
@@ -29,8 +30,12 @@ const EMERGENCY_PATTERNS = [
   new RegExp(`${ELECTRIC}.{0,40}(${NB}nass|${NB}feucht|unter wasser|wasser (drin|drauf|reingelaufen|eingedrungen|gelaufen))`, "i"),
   // Heiße, glühende oder geschmolzene Teile an der Elektrik.
   new RegExp(`${ELECTRIC}.{0,30}((ist|wird|sind|werden|wurde)${NA}.{0,15}(heiß|heiss|glühend)|glüht|schmilzt|geschmolzen|knistert|brutzelt)`, "i"),
-  /gasgeruch|riecht nach gas/i,
+  /gasgeruch|riecht.{0,20}nach gas|nach gas riecht|gas(leck| tritt aus| strömt aus)/i,
+  /rohrbruch|überschwemm|wasser läuft unkontrolliert/i,
 ];
+
+const GAS_RE = /gasgeruch|riecht.{0,20}nach gas|nach gas riecht|gas(leck| tritt aus| strömt aus)/i;
+const ELECTRIC_HAZARD_RE = new RegExp(`strom\\s*schlag|stromunfall|elektrisiert|funken|${ELECTRIC}`, "i");
 
 const COMPLAINT_PATTERNS = [
   /beschwerde|beschweren|beschwert/i,
@@ -53,11 +58,20 @@ export function detectComplaint(text: string): boolean {
   return COMPLAINT_PATTERNS.some((p) => p.test(text));
 }
 
-export function emergencyReply(k: Pick<BusinessKnowledge, "emergencyInfo" | "phone" | "businessName">): string {
-  const parts = [
-    "Bitte bringen Sie sich und andere zuerst in Sicherheit. Bei Gefahr für Leib und Leben, Brand oder Rauch rufen Sie sofort den Notruf 112.",
-    "Wenn möglich und gefahrlos erreichbar: Schalten Sie die betroffene Sicherung bzw. den Hauptschalter aus und berühren Sie keine beschädigten Teile.",
-  ];
+export function emergencyReply(
+  k: Pick<BusinessKnowledge, "emergencyInfo" | "phone" | "businessName" | "industry">,
+  customerText = "",
+): string {
+  const parts = ["Bitte bringen Sie sich und andere zuerst in Sicherheit. Bei Gefahr für Leib und Leben, Brand oder Rauch rufen Sie sofort den Notruf 112."];
+  if (GAS_RE.test(customerText)) {
+    parts.push(
+      "Bei Gasgeruch: keine Lichtschalter, Klingeln oder Telefone im Haus benutzen, kein offenes Feuer, Fenster öffnen, das Haus verlassen und von draußen den Notruf oder den Notdienst Ihres Gasversorgers anrufen.",
+    );
+  } else if (k.industry === "elektro" || ELECTRIC_HAZARD_RE.test(customerText)) {
+    parts.push("Wenn möglich und gefahrlos erreichbar: Schalten Sie die betroffene Sicherung bzw. den Hauptschalter aus und berühren Sie keine beschädigten Teile.");
+  } else {
+    parts.push(industryRules(k.industry).emergencyStep);
+  }
   if (k.emergencyInfo.trim()) parts.push(k.emergencyInfo.trim());
   else if (k.phone) parts.push(`Sie erreichen ${k.businessName} telefonisch unter ${k.phone}.`);
   parts.push("Ich habe Ihr Anliegen als dringend an unser Team weitergegeben.");
