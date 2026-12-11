@@ -20,7 +20,7 @@ const FEATURES = [
 ];
 
 const STEPS = [
-  { n: "1", title: "Registrieren", text: "Betriebsdaten eingeben – 14 Tage kostenlos, ohne Zahlungsdaten." },
+  { n: "1", title: "Registrieren", text: "Betriebsdaten eingeben. 14 Tage kostenlos, keine Abbuchung in der Testphase." },
   { n: "2", title: "KI-Mitarbeiter einrichten", text: "Leistungen, Einsatzgebiet, Arbeitszeiten und häufige Fragen hinterlegen." },
   { n: "3", title: "Auf der Website einbinden", text: "Eine Zeile Code – oder Ihr Webdesigner erledigt das in wenigen Minuten." },
 ];
@@ -60,7 +60,7 @@ export default function HomePage() {
                 <Link href="/funktionen">Funktionen entdecken</Link>
               </Button>
             </div>
-            <p className="mt-4 text-sm text-white/60">14 Tage kostenlos · keine Zahlungsdaten · monatlich kündbar</p>
+            <p className="mt-4 text-sm text-white/60">14 Tage kostenlos · keine Abbuchung in der Testphase · monatlich kündbar</p>
           </div>
           <ChatPreview />
         </div>

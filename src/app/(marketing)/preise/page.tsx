@@ -15,7 +15,7 @@ export default async function PreisePage() {
   return (
     <>
       <PageHero eyebrow="Preise" title="Faire Preise. Monatlich kündbar.">
-        Starten Sie mit 14 Tagen kostenlosem Test im Pro-Umfang – ohne Zahlungsdaten. Danach wählen Sie den passenden Tarif.
+        Starten Sie mit 14 Tagen kostenlosem Test im Pro-Umfang. In der Testphase wird nichts abgebucht. Danach wählen Sie den passenden Tarif.
       </PageHero>
       <Section>
         <div className="grid gap-6 md:grid-cols-3">
