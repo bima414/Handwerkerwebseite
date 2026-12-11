@@ -9,12 +9,16 @@ import { BUSINESS_STATUS, formatDate, formatDateTime, daysAgoIso } from "@/lib/f
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
 import { approveBusiness, unsuspendBusiness } from "../../actions";
 import { SubscriptionForm, SuspendForm } from "../../forms";
+import { InviteForm } from "../../einrichtung-forms";
+import { EmbedCode } from "@/app/dashboard/ki-mitarbeiter/forms";
+import { serverEnv } from "@/lib/env";
 
 export const metadata = { title: "Betrieb" };
 
-export default async function AdminBetrieb({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminBetrieb({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ eingerichtet?: string }> }) {
   await requireAdmin();
   const { id } = await params;
+  const { eingerichtet } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = createServiceClient();
   const since30 = daysAgoIso(30);
@@ -30,7 +34,12 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
     db.from("business_members").select("role, user:users(full_name)").eq("business_id", id),
   ]);
   if (!b) notFound();
-  const { data: duplicates } = await db.rpc("business_duplicates", { p_business_id: id });
+  const [{ data: duplicates }, { data: invites }] = await Promise.all([
+    db.rpc("business_duplicates", { p_business_id: id }),
+    db.rpc("owner_invite_status", { p_business_id: id }),
+  ]);
+  const invite = invites?.[0] ?? null;
+  const embed = `<script\n  src="${serverEnv.appUrl}/widget.js"\n  data-business-id="${b.public_id}"\n  async>\n</script>`;
   const tokens = (ai ?? []).reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
 
   return (
@@ -66,6 +75,45 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
           </CardContent>
         </Card>
       )}
+      <Card className="mb-6" id="einrichtung" data-testid="setup-card">
+        <CardHeader>
+          <CardTitle>Einrichtung für den Kunden</CardTitle>
+          <CardDescription>
+            {eingerichtet ? "KI-Mitarbeiter eingerichtet. Jetzt Einladungslink und Widget-Code an den Inhaber schicken." : "Stand der Einrichtung."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 text-sm">
+          <ol className="grid gap-1.5">
+            <li>✓ Betrieb und Inhaber-Konto angelegt</li>
+            <li>
+              {b.onboarding_completed_at ? (
+                "✓ KI-Mitarbeiter eingerichtet"
+              ) : (
+                <>
+                  ○ KI-Mitarbeiter noch nicht eingerichtet.{" "}
+                  <Link href={`/admin/betriebe/${b.id}/einrichten`} className="font-medium underline">
+                    Jetzt einrichten
+                  </Link>
+                </>
+              )}
+            </li>
+            <li data-testid="invite-status">
+              {!invite
+                ? "○ Noch kein Einladungslink erstellt"
+                : invite.used_at
+                  ? `✓ Inhaber hat die Einladung am ${formatDateTime(invite.used_at)} angenommen`
+                  : invite.revoked_at || new Date(invite.expires_at) < new Date()
+                    ? "○ Letzter Einladungslink abgelaufen oder ersetzt"
+                    : `○ Einladungslink offen, gültig bis ${formatDateTime(invite.expires_at)}`}
+            </li>
+          </ol>
+          {!invite?.used_at && <InviteForm businessId={b.id} hasInvite={Boolean(invite)} />}
+          <div className="grid gap-2">
+            <p className="font-medium">Widget-Code für die Webseite ({b.website_domain ?? "keine Domain"})</p>
+            <EmbedCode code={embed} />
+          </div>
+        </CardContent>
+      </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
