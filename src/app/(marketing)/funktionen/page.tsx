@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Bot, CalendarCheck, Code2, FileText, Hand, Inbox, LayoutDashboard, MessageCircle, Phone, ShieldCheck, Star, Users } from "lucide-react";
+import { Bot, CalendarCheck, Code2, Hand, Inbox, LayoutDashboard, MessageCircle, Phone, ShieldCheck, Star, Users } from "lucide-react";
 import { CtaBand, PageHero, Section } from "@/components/marketing/sections";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata: Metadata = { title: "Funktionen", description: "Alle Funktionen von HandwerkAI: KI-Chat, Anfragenverwaltung, Terminassistent, Feedback, Angebote." };
+export const metadata: Metadata = { title: "Funktionen", description: "Alle Funktionen von HandwerkAI: KI-Chat, Anfragenverwaltung, Terminassistent, Feedback." };
 
 const GROUPS: { icon: typeof Bot; title: string; status: "verfügbar" | "in Planung"; plan?: string; points: string[] }[] = [
   {
@@ -37,7 +37,6 @@ const GROUPS: { icon: typeof Bot; title: string; status: "verfügbar" | "in Plan
     points: ["Freie Zeiten aus Arbeitszeiten, Urlaub, gesetzlichen Feiertagen je Bundesland", "Pufferzeiten und Mindestvorlauf", "Doppelbuchungen technisch ausgeschlossen", "Bestätigung durch Sie oder automatisch"],
   },
   { icon: Star, title: "Feedbackmanagement", status: "verfügbar", plan: "ab Pro", points: ["Bewertungslink nach Auftragsabschluss", "Benachrichtigung bei kritischer Bewertung", "Keine Filterung oder Manipulation von Bewertungen"] },
-  { icon: FileText, title: "Angebote & Rechnungen", status: "verfügbar", plan: "Premium", points: ["Entwürfe mit Positionen, Netto/MwSt./Brutto", "Freigabe immer durch Sie – danach unveränderlich", "Druck/PDF über den Browser; keine E-Rechnung (XRechnung/ZUGFeRD)"] },
   { icon: LayoutDashboard, title: "Dashboard", status: "verfügbar", plan: "ab Basic", points: ["Neue Anfragen, offene Rückrufe, Termine und Bewertungen auf einen Blick", "Aktivitätsprotokoll"] },
   { icon: CalendarCheck, title: "Google-Kalender-Abgleich", status: "in Planung", points: ["Termine automatisch mit Google Kalender abgleichen"] },
   { icon: MessageCircle, title: "WhatsApp", status: "in Planung", points: ["Anfragen über WhatsApp Business beantworten"] },
