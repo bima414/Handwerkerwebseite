@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatDate, formatEuro } from "@/lib/format";
-import { CheckoutButton, PortalButton } from "./buttons";
+import { CheckoutButton, PortalButton } from "../buttons";
 
 export const metadata: Metadata = { title: "Abonnement" };
 

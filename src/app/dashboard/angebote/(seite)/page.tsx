@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/documents/document-view";
 import { OFFER_STATUS } from "@/lib/documents/items";
 import { formatDate, formatEuro } from "@/lib/format";
-import { PremiumGate } from "./_gate";
+import { PremiumGate } from "../_gate";
 
 export const metadata: Metadata = { title: "Angebote" };
 

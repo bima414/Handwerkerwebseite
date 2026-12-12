@@ -131,6 +131,7 @@ export async function loadKnowledge(wb: WidgetBusiness): Promise<BusinessKnowled
   >;
   return {
     businessName: wb.business.name,
+    industry: wb.business.industry,
     assistantName: wb.settings.assistant_name,
     phone: wb.settings.display_phone ?? wb.business.phone,
     serviceArea: wb.settings.service_area,
