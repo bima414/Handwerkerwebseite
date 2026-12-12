@@ -17,6 +17,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
 import { adminClient, createTenant, deleteTenant, type TestTenant } from "../helpers/supabase";
 import { POST } from "@/app/api/stripe/webhook/route";
+import { getStripe } from "@/lib/billing/stripe";
 
 const stripe = new Stripe("sk_test_dummy_not_a_real_key");
 let a: TestTenant;
@@ -148,5 +149,43 @@ describe("Stripe-Webhook", () => {
   it("Kunden können ihr Abonnement nicht selbst ändern (RLS)", async () => {
     await b.client.from("subscriptions").update({ status: "active", plan_id: "premium" }).eq("business_id", b.businessId);
     expect((await subOf(b)).plan_id).not.toBe("premium");
+  });
+
+  it("Karte für die Testphase: startet die Testphase, dieselbe Karte bei anderem Betrieb nicht", async () => {
+    const fresh = await createTenant("stripe-trial", { trial: false });
+    const other = await createTenant("stripe-trial-2", { trial: false });
+    try {
+      await adminClient().from("subscriptions").update({ stripe_customer_id: "cus_trial_1" }).eq("business_id", fresh.businessId);
+      await adminClient().from("subscriptions").update({ stripe_customer_id: "cus_trial_2" }).eq("business_id", other.businessId);
+      const fingerprint = `fp_${randomUUID()}`;
+      const retrieve = vi.spyOn(getStripe()!.setupIntents, "retrieve").mockResolvedValue({
+        id: "seti_1", object: "setup_intent", status: "succeeded",
+        payment_method: { id: "pm_1", object: "payment_method", card: { fingerprint } },
+      } as never);
+      const session = (businessId: string, customer: string) => ({
+        id: `cs_${randomUUID().slice(0, 8)}`, object: "checkout.session", mode: "setup", customer, setup_intent: "seti_1",
+        client_reference_id: businessId, metadata: { business_id: businessId, purpose: "trial_card" },
+      });
+
+      // Fremder Stripe-Kunde: wird ignoriert
+      expect((await POST(signed(event("checkout.session.completed", session(fresh.businessId, "cus_evil"))))).status).toBe(200);
+      expect((await subOf(fresh)).card_verified_at).toBeNull();
+
+      expect((await POST(signed(event("checkout.session.completed", session(fresh.businessId, "cus_trial_1"))))).status).toBe(200);
+      const s1 = await subOf(fresh);
+      expect(s1.card_verified_at).not.toBeNull();
+      expect(s1.trial_denied_reason).toBeNull();
+
+      expect((await POST(signed(event("checkout.session.completed", session(other.businessId, "cus_trial_2"))))).status).toBe(200);
+      const s2 = await subOf(other);
+      expect(s2.trial_denied_reason).toBe("card");
+      // Rohen Fingerprint speichert die Plattform nicht
+      const { data: logs } = await adminClient().from("activity_logs").select("metadata").eq("business_id", other.businessId);
+      expect(JSON.stringify(logs)).not.toContain(fingerprint);
+      retrieve.mockRestore();
+    } finally {
+      await deleteTenant(fresh);
+      await deleteTenant(other);
+    }
   });
 });

@@ -9,22 +9,26 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/dashboard/page-header";
 import { formatDateTime, formatRelative, LEAD_STATUS, SOURCE_LABEL, type LeadStatus } from "@/lib/format";
+import { FUNNEL_PERIODS, parsePeriod, summarizeFunnel } from "@/lib/funnel";
+import { FunnelCard } from "@/components/dashboard/funnel-card";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
 const OPEN_STATUSES = ["new", "in_progress", "callback_required", "appointment_requested", "appointment_confirmed"];
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ willkommen?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ willkommen?: string; zeitraum?: string }> }) {
   const ctx = await requireBusiness();
-  const { willkommen } = await searchParams;
+  const { willkommen, zeitraum } = await searchParams;
+  const period = parsePeriod(zeitraum);
   const supabase = await createClient();
   const bid = ctx.business.id;
   const now = new Date();
   const since30 = new Date(now.getTime() - 30 * 86400_000).toISOString();
   const since7 = new Date(now.getTime() - 7 * 86400_000).toISOString();
   const head = { count: "exact" as const, head: true };
+  const funnelFrom = new Date(now.getTime() - FUNNEL_PERIODS[period] * 86400_000).toISOString();
 
-  const [newLeads, openLeads, upcoming, completedAppts, newCustomers, callbacks, apptRequests, aiReplies, conversations, handoffs, recentLeads, nextAppts] =
+  const [newLeads, openLeads, upcoming, completedAppts, newCustomers, callbacks, apptRequests, aiReplies, conversations, handoffs, recentLeads, nextAppts, funnel] =
     await Promise.all([
       supabase.from("leads").select("id", head).eq("business_id", bid).eq("status", "new"),
       supabase.from("leads").select("id", head).eq("business_id", bid).in("status", OPEN_STATUSES),
@@ -38,7 +42,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       supabase.from("conversations").select("id", head).eq("business_id", bid).eq("status", "human_takeover"),
       supabase.from("leads").select("id, customer_name, concern, status, source, created_at").eq("business_id", bid).order("created_at", { ascending: false }).limit(5),
       supabase.from("appointments").select("id, title, starts_at, status").eq("business_id", bid).in("status", ["requested", "confirmed"]).gte("starts_at", now.toISOString()).order("starts_at").limit(5),
+      supabase.rpc("lead_funnel", { p_business_id: bid, p_from: funnelFrom, p_to: now.toISOString() }),
     ]);
+  const { widget: funnelWidget, other: funnelOther } = summarizeFunnel(funnel.data ?? []);
 
   const openTasks = (callbacks.count ?? 0) + (apptRequests.count ?? 0) + (handoffs.count ?? 0);
   const stats = [
@@ -84,6 +90,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
+
+      <FunnelCard period={period} widget={funnelWidget} other={funnelOther} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Card>

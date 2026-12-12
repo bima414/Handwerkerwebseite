@@ -4,7 +4,8 @@ import { adminClient, createTenant, deleteTenant, type TestTenant } from "../hel
 let t: TestTenant;
 
 test.beforeAll(async () => {
-  t = await createTenant("e2e-widget");
+  // Kundenwebsite im Test läuft auf localhost:3199, das Widget ist an diese Domain gebunden.
+  t = await createTenant("e2e-widget", { website: "http://localhost:3199" });
   const admin = adminClient();
   await admin.from("businesses").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", t.businessId);
   const day = [{ start: "08:00", end: "18:00" }];

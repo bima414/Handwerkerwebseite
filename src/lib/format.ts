@@ -66,3 +66,9 @@ export const CONVERSATION_STATUS = {
 export function daysAgoIso(days: number, now = new Date()) {
   return new Date(now.getTime() - days * 86_400_000).toISOString();
 }
+
+export const BUSINESS_STATUS: Record<string, { label: string; variant: "success" | "danger" | "warning" }> = {
+  pending: { label: "Wartet auf Freischaltung", variant: "warning" },
+  active: { label: "Aktiv", variant: "success" },
+  suspended: { label: "Gesperrt", variant: "danger" },
+};

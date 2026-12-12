@@ -1,6 +1,7 @@
 import { z } from "@/lib/zod";
 import { LEAD_STATUSES } from "@/lib/format";
 import { optionalEmail, optionalPhone, requiredText, trimmed } from "./common";
+import { euroInputToCents } from "@/lib/reviews";
 
 export const leadCreateSchema = z.object({
   customer_name: requiredText("Name"),
@@ -19,6 +20,8 @@ export const leadUpdateSchema = z.object({
     .optional()
     .transform((v) => (v ? v : null))
     .pipe(z.string().uuid().nullable()),
+  // Auftragswert netto in Euro, wenn die Rechnung nicht in HandwerkAI geschrieben wird
+  won_value: euroInputToCents,
 });
 
 export const customerSchema = z.object({
@@ -33,4 +36,10 @@ export const customerSchema = z.object({
     .optional(),
   city: trimmed(100).optional(),
   notes: trimmed(10000).default(""),
+  // Einwilligung in Bewertungsanfragen per E-Mail; leer = keine Einwilligung
+  feedback_consent_source: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .pipe(z.enum(["in_person", "written", "phone", "email", "widget"]).nullable()),
 });
