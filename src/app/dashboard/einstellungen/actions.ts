@@ -82,13 +82,17 @@ export async function updatePrivacy(_prev: FormState, formData: FormData): Promi
 export async function updateEmailNotifications(_prev: FormState, formData: FormData): Promise<FormState> {
   const ctx = await requireBusiness();
   requireRole(ctx, ["owner", "admin"]);
-  const enabled = formData.get("email_notifications") === "on";
+  const values = {
+    email_notifications: formData.get("email_notifications") === "on",
+    lead_confirmation_email: formData.get("lead_confirmation_email") === "on",
+    auto_feedback_request: formData.get("auto_feedback_request") === "on",
+  };
   const supabase = await createClient();
-  const { error } = await supabase.from("business_settings").update({ email_notifications: enabled }).eq("business_id", ctx.business.id);
+  const { error } = await supabase.from("business_settings").update(values).eq("business_id", ctx.business.id);
   if (error) return { error: "Speichern fehlgeschlagen." };
-  await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "settings.email_notifications", entityType: "business", entityId: ctx.business.id, metadata: { enabled } });
+  await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "settings.email_notifications", entityType: "business", entityId: ctx.business.id, metadata: values });
   revalidatePath(PATH);
-  return { ok: true, message: enabled ? "E-Mail-Benachrichtigungen sind eingeschaltet." : "E-Mail-Benachrichtigungen sind ausgeschaltet." };
+  return { ok: true, message: "E-Mail-Einstellungen gespeichert." };
 }
 
 const passwordChangeSchema = z
