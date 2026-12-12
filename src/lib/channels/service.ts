@@ -6,6 +6,7 @@ import { getProvider } from "@/lib/ai/provider";
 import type { ChatTurn } from "@/lib/ai/schema";
 import { loadKnowledge, type WidgetBusiness } from "@/lib/widget/service";
 import { logError, logSystemActivity } from "@/lib/audit";
+import { scheduleEmailOutbox } from "@/lib/email/outbox";
 import type { Database, Tables } from "@/types/database";
 import { channelTokenHash } from "./config";
 import { extractName, extractPhone, greeting, PHONE_MAX_TURNS, PHONE_GOODBYE, scriptedStep, type ChannelKind } from "./script";
@@ -18,9 +19,13 @@ import { extractName, extractPhone, greeting, PHONE_MAX_TURNS, PHONE_GOODBYE, sc
 type Functions = Database["public"]["Functions"];
 type ChannelFn = Extract<keyof Functions, `widget_${string}` | `channel_${string}`>;
 
+/** Diese Funktionen legen Benachrichtigungen an; ein Trigger stellt dafür E-Mails an den Betrieb in die Warteschlange. */
+const NOTIFYING = new Set<ChannelFn>(["channel_save_contact", "widget_notify_handoff"]);
+
 async function call<F extends ChannelFn>(fn: F, args: Functions[F]["Args"]): Promise<Functions[F]["Returns"]> {
   const { data, error } = await createServiceClient().rpc(fn, args as never);
   if (error) throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code });
+  if (NOTIFYING.has(fn)) scheduleEmailOutbox();
   return data as Functions[F]["Returns"];
 }
 

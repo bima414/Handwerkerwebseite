@@ -8,6 +8,7 @@ export const TENANT_TABLES = [
   "channel_numbers",
   "conversations",
   "customers",
+  "email_outbox",
   "error_logs",
   "feedback",
   "integrations",

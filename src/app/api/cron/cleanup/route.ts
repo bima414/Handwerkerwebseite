@@ -2,10 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { safeEqual } from "@/lib/security";
 import { logError, logSystemActivity } from "@/lib/audit";
+import { processEmailOutbox } from "@/lib/email/outbox";
 
 /**
  * Tägliche Bereinigung (Vercel Cron, siehe vercel.json): Chatverläufe nach Aufbewahrungsfrist,
- * abgelaufene Rate-Limit-Zähler. Geschützt per Bearer-Token (CRON_SECRET).
+ * abgelaufene Rate-Limit-Zähler, liegengebliebene Benachrichtigungs-Mails. Geschützt per Bearer-Token (CRON_SECRET).
  */
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -18,6 +19,10 @@ export async function GET(request: NextRequest) {
     await logError("cron.cleanup", error.message);
     return NextResponse.json({ error: "Bereinigung fehlgeschlagen." }, { status: 500 });
   }
-  await logSystemActivity({ actorType: "system", action: "cron.cleanup", metadata: { conversations_deleted: data ?? 0 } });
+  const email = await processEmailOutbox(100).catch(async (e) => {
+    await logError("cron.cleanup.email", e);
+    return null;
+  });
+  await logSystemActivity({ actorType: "system", action: "cron.cleanup", metadata: { conversations_deleted: data ?? 0, emails_sent: email?.sent ?? 0 } });
   return NextResponse.json({ ok: true, conversations_deleted: data ?? 0 });
 }
