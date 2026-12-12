@@ -85,12 +85,47 @@ export async function handleTurn(
   conv: ChannelConversation,
   input: { text: string; callerPhone: string | null; profileName?: string | null; timeoutMs: number },
 ): Promise<TurnResult> {
-  const { status, history } = (await call("widget_add_customer_message", { ...session(cb, conv), p_content: input.text })) as {
-    status: string;
-    history: ChatTurn[];
-  };
-  if (status === "human_takeover") return { reply: null, end: true, needsHuman: true };
+  const saved = await saveCustomerMessage(cb, conv, input.text);
+  if (saved.status === "human_takeover") {
+    // Ein Mitarbeiter hat übernommen: keine KI-Antwort, aber das Team erfährt von der neuen Nachricht.
+    if (cb.channel === "whatsapp") {
+      await call("widget_notify_handoff", { ...session(cb, conv), p_title: "Neue WhatsApp-Nachricht in einem übernommenen Gespräch", p_body: input.text.slice(0, 300) });
+    }
+    return { reply: null, end: true, needsHuman: true };
+  }
+  return respond(cb, conv, saved.history, input);
+}
 
+/** Schritt 1: Kundennachricht speichern. Liefert Status und Verlauf (letzte 20 Nachrichten). */
+export async function saveCustomerMessage(cb: ChannelBusiness, conv: ChannelConversation, text: string) {
+  return (await call("widget_add_customer_message", { ...session(cb, conv), p_content: text })) as { status: string; history: ChatTurn[] };
+}
+
+/**
+ * Telefon mit KI: Die Nachricht wurde in einer vorigen Anfrage gespeichert (Zwischenansage "Einen Moment bitte").
+ * Antwortet nur, wenn die letzte Nachricht vom Kunden stammt; ein wiederholter Aufruf erzeugt so keine zweite Antwort.
+ */
+export async function respondToPending(
+  cb: ChannelBusiness,
+  conv: ChannelConversation,
+  input: { callerPhone: string | null; timeoutMs: number },
+): Promise<TurnResult | null> {
+  if (conv.status === "human_takeover") return { reply: null, end: true, needsHuman: true };
+  const all = (await call("widget_list_messages", session(cb, conv))) as { role: string; content: string }[];
+  const history = all.filter((m): m is ChatTurn => m.role === "customer" || m.role === "assistant" || m.role === "staff").slice(-20);
+  const last = history[history.length - 1];
+  if (!last || last.role !== "customer") return null;
+  return respond(cb, conv, history, { text: last.content, ...input });
+}
+
+/** Schritt 2: Antwort erzeugen (KI oder fester Ablauf), speichern, Anfrage anlegen bzw. aktualisieren. */
+async function respond(
+  cb: ChannelBusiness,
+  conv: ChannelConversation,
+  history: ChatTurn[],
+  input: { text: string; callerPhone: string | null; profileName?: string | null; timeoutMs: number },
+): Promise<TurnResult> {
+  const started = Date.now();
   const knowledge = await loadKnowledge(cb);
   const provider = getProvider({ timeoutMs: input.timeoutMs, maxRetries: cb.channel === "phone" ? 0 : 1 });
   const callerNumberKnown = Boolean(input.callerPhone);
@@ -120,7 +155,8 @@ export async function handleTurn(
   await call("widget_record_reply", {
     ...session(cb, conv),
     p_content: reply,
-    p_metadata: { intent: result.intent, outcome: result.outcome, needs_human: needsHuman, channel: cb.channel },
+    // duration_ms: Wartezeit des Kunden auf die Antwort (Wissen laden plus KI), zum Messen im Pilotbetrieb.
+    p_metadata: { intent: result.intent, outcome: result.outcome, needs_human: needsHuman, channel: cb.channel, duration_ms: Date.now() - started },
     p_provider: result.provider,
     p_model: result.model,
     p_input_tokens: result.usage.inputTokens,

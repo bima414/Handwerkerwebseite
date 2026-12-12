@@ -60,6 +60,7 @@ export function scriptedStep(channel: ChannelKind, customerTurns: number, caller
   return { reply: "Danke, wir haben Ihre Nachricht an das Team weitergegeben.", end: true };
 }
 
+export const PHONE_HOLD = "Einen Moment bitte.";
 export const PHONE_SILENCE_REPLY = "Ich habe Sie leider nicht verstanden. Bitte sagen Sie mir kurz, worum es geht.";
 export const PHONE_GOODBYE = "Vielen Dank für Ihren Anruf. Auf Wiederhören.";
 export const PHONE_UNAVAILABLE = "Diese Rufnummer ist derzeit nicht erreichbar. Bitte versuchen Sie es später noch einmal.";

@@ -94,16 +94,12 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
               ),
             )}
           </ol>
-          {conv.status !== "closed" && (conv.channel === "phone" || conv.channel === "whatsapp") && (
-            <p className="border-t pt-4 text-sm text-muted-foreground">
-              {conv.channel === "phone"
-                ? "Dieses Gespräch kam über das Telefon. Rufen Sie den Kunden unter der Nummer in der Anfrage zurück."
-                : "Antworten aus dem Dashboard gehen noch nicht an WhatsApp. Rufen Sie den Kunden unter der Nummer in der Anfrage zurück."}
-            </p>
+          {conv.status !== "closed" && conv.channel === "phone" && (
+            <p className="border-t pt-4 text-sm text-muted-foreground">Dieses Gespräch kam über das Telefon. Rufen Sie den Kunden unter der Nummer in der Anfrage zurück.</p>
           )}
-          {conv.status !== "closed" && conv.channel === "widget" && (
+          {conv.status !== "closed" && (conv.channel === "widget" || conv.channel === "whatsapp") && (
             <div className="border-t pt-4">
-              <ReplyForm id={conv.id} aiActive={conv.status === "ai_active"} />
+              <ReplyForm id={conv.id} aiActive={conv.status === "ai_active"} channel={conv.channel} />
             </div>
           )}
         </CardContent>

@@ -72,3 +72,8 @@ export function twimlHangup(text: string, v: Voice): string {
 export function twimlReject(): string {
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Reject/></Response>`;
 }
+
+/** Kurze Zwischenansage, dann ruft Twilio sofort redirectUrl auf (dort entsteht die Antwort der KI). */
+export function twimlHold(text: string, redirectUrl: string, v: Voice): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response>${say(text, v)}<Redirect method="POST">${escapeXml(redirectUrl)}</Redirect></Response>`;
+}

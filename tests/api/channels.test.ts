@@ -8,6 +8,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 vi.mock("server-only", () => ({}));
 // Steuerbarer KI-Anbieter: null = KI aus (Standard wie auf Staging), sonst ein nachgebauter Anbieter.
 const ai = vi.hoisted(() => ({ provider: null as null | import("@/lib/ai/provider").LLMProvider }));
+// Dashboard-Aktion im Test: angemeldet als Inhaber des jeweiligen Betriebs, Datenbankzugriff mit dessen echtem JWT (RLS).
+const dash = vi.hoisted(() => ({ tenant: null as null | { businessId: string; userId: string; client: unknown } }));
+vi.mock("@/lib/auth/dal", () => ({
+  requireBusiness: async () => ({ business: { id: dash.tenant!.businessId }, userId: dash.tenant!.userId, role: "owner" }),
+}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => dash.tenant!.client }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/ai/provider", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/provider")>()), getProvider: () => ai.provider }));
 vi.mock("next/server", async (orig) => {
   const mod = await orig<typeof import("next/server")>();
@@ -24,6 +31,7 @@ import type { InboundWhatsapp } from "@/lib/channels/meta";
 import * as phoneRoute from "@/app/api/telefon/twilio/route";
 import * as waRoute from "@/app/api/whatsapp/meta/route";
 import * as messagesRoute from "@/app/api/widget/messages/route";
+import { sendStaffMessage } from "@/app/dashboard/nachrichten/actions";
 
 const AUTH = "twilio-test-token";
 const APP_SECRET = "meta-app-secret";
@@ -48,6 +56,11 @@ function env() {
   vi.stubEnv("WHATSAPP_VERIFY_TOKEN", VERIFY);
   vi.stubEnv("WHATSAPP_ACCESS_TOKEN", "meta-access-token");
   vi.stubEnv("AI_PROVIDER", "disabled");
+}
+
+/** Zufällige Anrufernummer, damit Rate Limits aus früheren Testläufen nicht greifen. */
+function randomCaller() {
+  return `+49175${Math.floor(1e7 + Math.random() * 9e7)}`;
 }
 
 function callSid() {
@@ -105,25 +118,25 @@ beforeEach(() => {
 describe("Telefon: Schutz des Webhooks", () => {
   it("ist ohne Einschalten nicht erreichbar (404)", async () => {
     vi.stubEnv("PHONE_PROVIDER", "disabled");
-    const res = await phoneRoute.POST(twilioReq({ To: numA, From: "+4917611111111", CallSid: callSid() }));
+    const res = await phoneRoute.POST(twilioReq({ To: numA, From: randomCaller(), CallSid: callSid() }));
     expect(res.status).toBe(404);
   });
 
   it("lehnt Anfragen ohne gültige Twilio-Signatur ab", async () => {
-    const res = await phoneRoute.POST(twilioReq({ To: numA, From: "+4917611111111", CallSid: callSid() }, "", "falsch"));
+    const res = await phoneRoute.POST(twilioReq({ To: numA, From: randomCaller(), CallSid: callSid() }, "", "falsch"));
     expect(res.status).toBe(403);
     // Signatur für andere Parameter passt nicht (z. B. vertauschte Zielnummer)
-    const params = { To: numA, From: "+4917611111111", CallSid: callSid() };
+    const params = { To: numA, From: randomCaller(), CallSid: callSid() };
     const sig = twilioSignature(AUTH, "http://localhost:3000/api/telefon/twilio", { ...params, To: numB });
     expect((await phoneRoute.POST(twilioReq(params, "", sig))).status).toBe(403);
   });
 
   it("unbekannte Nummer und Tarif ohne Telefon-Funktion: Ansage und Auflegen, nichts gespeichert", async () => {
-    const unknown = await call({ To: "+4930999999999", From: "+4917611111111", CallSid: callSid() });
+    const unknown = await call({ To: "+4930999999999", From: randomCaller(), CallSid: callSid() });
     expect(unknown.xml).toContain("nicht erreichbar");
     expect(unknown.xml).toContain("<Hangup/>");
     const sid = callSid();
-    const gated = await call({ To: numNoFeature, From: "+4917611111111", CallSid: sid });
+    const gated = await call({ To: numNoFeature, From: randomCaller(), CallSid: sid });
     expect(gated.xml).toContain("nicht erreichbar");
     const { count } = await adminClient().from("conversations").select("id", { count: "exact", head: true }).eq("business_id", noFeature.businessId);
     expect(count).toBe(0);
@@ -175,7 +188,7 @@ describe("Telefon: Gespräch ohne KI", () => {
   });
 
   it("Stille: einmal nachfragen, dann verabschieden", async () => {
-    const base = { To: numA, From: "+4917622222222", CallSid: callSid() };
+    const base = { To: numA, From: randomCaller(), CallSid: callSid() };
     await call(base);
     const s1 = await call(base, "?schritt=antwort");
     expect(s1.xml).toContain("nicht verstanden");
@@ -185,7 +198,7 @@ describe("Telefon: Gespräch ohne KI", () => {
   });
 
   it("Notfall: 112-Hinweis und dringende Benachrichtigung", async () => {
-    const base = { To: numA, From: "+4917633333333", CallSid: callSid() };
+    const base = { To: numA, From: randomCaller(), CallSid: callSid() };
     await call(base);
     const t1 = await call({ ...base, SpeechResult: "Bei mir brennt der Sicherungskasten" }, "?schritt=antwort");
     expect(t1.xml).toContain("112");
@@ -215,6 +228,14 @@ describe("Telefon: Gespräch mit KI", () => {
     return { prompts, histories };
   }
 
+  /** Mit KI: erst Zwischenansage mit Weiterleitung, dann die Antwort im zweiten Aufruf. */
+  async function speak(base: Record<string, string>, text: string) {
+    const hold = await call({ ...base, SpeechResult: text }, "?schritt=antwort");
+    expect(hold.xml).toContain("Einen Moment bitte.");
+    expect(hold.xml).toMatch(/<Redirect method="POST">[^<]*schritt=denken/);
+    return call(base, "?schritt=denken");
+  }
+
   it("kennzeichnet die KI, nutzt Kanalregeln, übernimmt Zusammenfassung und Namen, gibt die Nummer nicht an die KI", async () => {
     const { prompts, histories } = fake([
       { reply: "Das klingt nach einem defekten Herdanschluss. Wie ist Ihr Name?", concern_summary: "Herd ohne Strom, Rückruf gewünscht" },
@@ -224,10 +245,10 @@ describe("Telefon: Gespräch mit KI", () => {
     const base = { To: numA, From: caller, CallSid: callSid() };
     const start = await call(base);
     expect(start.xml).toContain("künstliche Intelligenz");
-    const t1 = await call({ ...base, SpeechResult: "Mein Herd hat keinen Strom mehr" }, "?schritt=antwort");
+    const t1 = await speak(base, "Mein Herd hat keinen Strom mehr");
     expect(t1.xml).toContain("Wie ist Ihr Name?");
     expect(t1.xml).toContain("<Gather");
-    await call({ ...base, SpeechResult: "Max Muster" }, "?schritt=antwort");
+    await speak(base, "Max Muster");
 
     expect(prompts[0]).toContain("KANAL TELEFON");
     expect(prompts[0]).toContain("Frage nicht nach der Telefonnummer");
@@ -238,12 +259,30 @@ describe("Telefon: Gespräch mit KI", () => {
     expect(usage!.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("ein wiederholter Abruf der Antwort erzeugt keine zweite KI-Antwort und misst die Wartezeit", async () => {
+    let calls = 0;
+    fake([{ reply: "Worum geht es genau?" }]);
+    const gen = ai.provider!.generate.bind(ai.provider);
+    ai.provider!.generate = async (sys, h) => {
+      calls++;
+      return gen(sys, h);
+    };
+    const base = { To: numA, From: randomCaller(), CallSid: callSid() };
+    await call(base);
+    await speak(base, "Ich habe eine Frage");
+    const again = await call(base, "?schritt=denken");
+    expect(again.xml).toContain("nicht verstanden");
+    expect(calls).toBe(1);
+    const { data } = await adminClient().from("messages").select("metadata").eq("business_id", a.businessId).eq("role", "assistant").eq("content", "Worum geht es genau?").single();
+    expect(typeof (data!.metadata as { duration_ms?: number }).duration_ms).toBe("number");
+  });
+
   it("beendet ein Gespräch spätestens nach 8 Runden", async () => {
     fake([{ reply: "Können Sie das genauer beschreiben?" }]);
-    const base = { To: numA, From: "+4917166666666", CallSid: callSid() };
+    const base = { To: numA, From: `+49172${Math.floor(1e7 + Math.random() * 9e7)}`, CallSid: callSid() };
     await call(base);
     let last = "";
-    for (let i = 1; i <= 8; i++) last = (await call({ ...base, SpeechResult: `Satz ${i}` }, "?schritt=antwort")).xml;
+    for (let i = 1; i <= 8; i++) last = (await speak(base, `Satz ${i}`)).xml;
     expect(last).toContain("<Hangup/>");
     expect(last).toContain("Auf Wiederhören");
   });
@@ -251,12 +290,12 @@ describe("Telefon: Gespräch mit KI", () => {
   it("Notfall und Beschwerde am Telefon nennen nicht die Nummer, die der Anrufer gerade gewählt hat", async () => {
     await adminClient().from("businesses").update({ phone: "030 5551234" }).eq("id", a.businessId);
     fake([{ reply: "unbenutzt" }]);
-    const base = { To: numA, From: "+4917177777777", CallSid: callSid() };
+    const base = { To: numA, From: randomCaller(), CallSid: callSid() };
     await call(base);
-    const fire = await call({ ...base, SpeechResult: "Aus der Steckdose kommt Rauch" }, "?schritt=antwort");
+    const fire = await speak(base, "Aus der Steckdose kommt Rauch");
     expect(fire.xml).toContain("112");
     expect(fire.xml).not.toContain("555");
-    const complaint = await call({ ...base, SpeechResult: "Ich möchte mich über die Rechnung beschweren" }, "?schritt=antwort");
+    const complaint = await speak(base, "Ich möchte mich über die Rechnung beschweren");
     expect(complaint.xml).toContain("ruft Sie zurück");
     expect(complaint.xml).not.toContain("555");
   });
@@ -269,7 +308,7 @@ describe("Telefon: Mandantentrennung", () => {
     await call(base);
     await call({ ...base, SpeechResult: "Anfrage nur für Betrieb B" }, "?schritt=antwort");
     const admin = adminClient();
-    const { data: leads } = await admin.from("leads").select("business_id").eq("concern", "Anfrage nur für Betrieb B");
+    const { data: leads } = await admin.from("leads").select("business_id").eq("concern", "Anfrage nur für Betrieb B").in("business_id", [a.businessId, b.businessId]);
     expect(leads).toEqual([{ business_id: b.businessId }]);
 
     const fromA = await a.client.from("leads").select("id").eq("concern", "Anfrage nur für Betrieb B");
@@ -289,7 +328,7 @@ describe("Telefon: Mandantentrennung", () => {
   });
 
   it("eine Telefon-Unterhaltung ist über die Widget-API nicht erreichbar", async () => {
-    const base = { To: numA, From: "+4917655555555", CallSid: callSid() };
+    const base = { To: numA, From: randomCaller(), CallSid: callSid() };
     await call(base);
     const { data: conv } = await adminClient().from("conversations").select("id, access_token_hash").eq("business_id", a.businessId).eq("channel", "phone").order("created_at", { ascending: false }).limit(1).single();
     const url = `http://localhost:3000/api/widget/messages?business=${a.publicId}&conversation=${conv!.id}`;
@@ -306,6 +345,15 @@ describe("WhatsApp", () => {
   function fetchMock() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     return vi.fn(async (_url: string, _init: RequestInit) => new Response("{}", { status: 200 }));
+  }
+  /** Fängt nur Aufrufe an die Graph-API von Meta ab; Supabase-Anfragen laufen normal weiter. */
+  function stubMeta(status = 200) {
+    const real = globalThis.fetch;
+    const f = fetchMock();
+    vi.stubGlobal("fetch", (url: string | URL | Request, init?: RequestInit) =>
+      String(url).startsWith("https://graph.facebook.com/") ? f(String(url), init ?? {}).then((r) => (status === 200 ? r : new Response("{}", { status }))) : real(url, init),
+    );
+    return f;
   }
   const sent = (f: ReturnType<typeof fetchMock>) => f.mock.calls.map(([, init]) => JSON.parse(init.body as string) as { to: string; text: { body: string } });
 
@@ -348,6 +396,62 @@ describe("WhatsApp", () => {
   it("unbekannte WhatsApp-Nummer: keine Antwort, nichts gespeichert", async () => {
     const f = fetchMock();
     await processWhatsappMessages(whatsappConfig()!, [{ ...msg("Hallo"), phoneNumberId: "999999999" }], f as unknown as typeof fetch);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it("Antwort aus dem Dashboard geht per WhatsApp an den Kunden und pausiert die KI", async () => {
+    const cfg = whatsappConfig()!;
+    const from = "4917612121212";
+    await processWhatsappMessages(cfg, [msg("Brauche Hilfe mit dem Durchlauferhitzer", from)], fetchMock() as unknown as typeof fetch);
+    const { data: conv } = await adminClient().from("conversations").select("id").eq("business_id", a.businessId).eq("channel", "whatsapp").order("created_at", { ascending: false }).limit(1).single();
+
+    const f = stubMeta();
+    dash.tenant = a;
+    const fd = new FormData();
+    fd.set("id", conv!.id);
+    fd.set("content", "Wir kommen morgen um 9 Uhr vorbei.");
+    const res = await sendStaffMessage({}, fd);
+    vi.unstubAllGlobals();
+    expect(res).toEqual({ ok: true });
+    expect(sent(f)).toEqual([expect.objectContaining({ to: from, text: expect.objectContaining({ body: "Wir kommen morgen um 9 Uhr vorbei." }) })]);
+    const { data: after } = await adminClient().from("conversations").select("status").eq("id", conv!.id).single();
+    expect(after!.status).toBe("human_takeover");
+
+    // Weitere Kundennachricht: keine KI-Antwort, aber eine Benachrichtigung ans Team.
+    const f2 = fetchMock();
+    await processWhatsappMessages(cfg, [msg("Passt, danke!", from)], f2 as unknown as typeof fetch);
+    expect(f2).not.toHaveBeenCalled();
+    const { data: notes } = await adminClient().from("notifications").select("id").eq("business_id", a.businessId).like("title", "Neue WhatsApp-Nachricht in einem übernommenen%");
+    expect(notes!.length).toBe(1);
+  });
+
+  it("Dashboard-Antwort: nicht nach 24 Stunden, nicht für fremde Unterhaltungen, nichts gespeichert wenn Meta ablehnt", async () => {
+    const cfg = whatsappConfig()!;
+    const from = "4917634343434";
+    await processWhatsappMessages(cfg, [msg("Noch eine Frage", from)], fetchMock() as unknown as typeof fetch);
+    const admin = adminClient();
+    const { data: conv } = await admin.from("conversations").select("id").eq("business_id", a.businessId).eq("channel", "whatsapp").order("created_at", { ascending: false }).limit(1).single();
+    const fd = new FormData();
+    fd.set("id", conv!.id);
+    fd.set("content", "Antwort");
+
+    // Betrieb B kennt die ID, findet die Unterhaltung aber nicht (RLS).
+    dash.tenant = b;
+    expect(await sendStaffMessage({}, fd)).toEqual({ error: "Unterhaltung nicht gefunden." });
+
+    // Meta lehnt ab: Fehlermeldung, keine Mitarbeiter-Nachricht im Verlauf.
+    dash.tenant = a;
+    stubMeta(400);
+    expect((await sendStaffMessage({}, fd)).error).toContain("nicht angenommen");
+    vi.unstubAllGlobals();
+    const { data: staff } = await admin.from("messages").select("id").eq("conversation_id", conv!.id).eq("role", "staff");
+    expect(staff).toEqual([]);
+
+    // Letzte Kundennachricht älter als 24 Stunden.
+    await admin.from("messages").update({ created_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("conversation_id", conv!.id).eq("role", "customer");
+    const f = stubMeta();
+    expect((await sendStaffMessage({}, fd)).error).toContain("24 Stunden");
+    vi.unstubAllGlobals();
     expect(f).not.toHaveBeenCalled();
   });
 
