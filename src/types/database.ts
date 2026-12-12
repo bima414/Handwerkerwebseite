@@ -751,7 +751,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "approve_business":
+            "admin_create_business":
+{ Args: { "p_admin": string,"p_city": string,"p_contact_name": string,"p_email": string,"p_industry": string,"p_name": string,"p_owner": string,"p_phone": string,"p_postal_code": string,"p_street": string,"p_trial_without_card"?: boolean,"p_website": string }; Returns: string
+                           },
+"approve_business":
 { Args: { "p_admin": string,"p_business_id": string }; Returns: boolean
                            },
 "business_duplicates":
@@ -771,8 +774,16 @@ isOneToOne: false
 "channel_save_contact":
 { Args: { "p_concern": string,"p_conversation_id": string,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
                            },
+"conversation_activity":
+{ Args: { "p_business_id": string,"p_from": string,"p_to": string }; Returns: {
+              "ai_replied": boolean,"channel": string,"conversation_id": string,"created_at": string
+            }[]
+                           },
 "create_business":
 { Args: { "p_city": string,"p_contact_name": string,"p_email": string,"p_industry": string,"p_name": string,"p_phone": string,"p_postal_code": string,"p_street": string,"p_website"?: string }; Returns: string
+                           },
+"create_owner_invite":
+{ Args: { "p_admin": string,"p_business_id": string,"p_token_hash": string }; Returns: string
                            },
 "hook_mfa_verification_attempt":
 { Args: { "event": Json }; Returns: Json
@@ -782,11 +793,26 @@ isOneToOne: false
               "leads": number,"paid_cents": number,"revenue_cents": number,"source": string,"with_appointment": number,"won": number
             }[]
                            },
+"lead_outcomes":
+{ Args: { "p_business_id": string,"p_from": string,"p_to": string }; Returns: {
+              "created_at": string,"has_appointment": boolean,"is_won": boolean,"lead_id": string,"paid_cents": number,"revenue_cents": number,"source": string
+            }[]
+                           },
+"owner_invite_status":
+{ Args: { "p_business_id": string }; Returns: {
+              "created_at": string,"expires_at": string,"revoked_at": string,"used_at": string
+            }[]
+                           },
 "purge_expired_conversations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"redeem_owner_invite":
+{ Args: { "p_token_hash": string }; Returns: {
+              "business_id": string,"user_id": string
+            }[]
                            },
 "start_trial":
 { Args: { "p_business_id": string,"p_card_hash": string }; Returns: string
