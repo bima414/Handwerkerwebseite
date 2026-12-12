@@ -108,6 +108,10 @@ export default async function AdminBetrieb({ params, searchParams }: { params: P
             </li>
           </ol>
           {!invite?.used_at && <InviteForm businessId={b.id} hasInvite={Boolean(invite)} />}
+          <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning" data-testid="setup-reminder">
+            Dem Inhaber sagen: Aufträge erscheinen im Monatsbericht nur, wenn er die Anfrage auf „Abgeschlossen“ setzt oder einen Auftragswert
+            einträgt. Sonst zeigt der Bericht 0 Aufträge.
+          </p>
           <div className="grid gap-2">
             <p className="font-medium">Widget-Code für die Webseite ({b.website_domain ?? "keine Domain"})</p>
             <EmbedCode code={embed} />
