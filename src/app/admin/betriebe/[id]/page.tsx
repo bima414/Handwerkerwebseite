@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { BUSINESS_STATUS, formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
-import { approveBusiness, unsuspendBusiness } from "../../actions";
-import { SubscriptionForm, SuspendForm } from "../../forms";
+import { approveBusiness, deleteChannelNumber, toggleChannelNumber, unsuspendBusiness } from "../../actions";
+import { ChannelNumberForm, SubscriptionForm, SuspendForm } from "../../forms";
 import { InviteForm } from "../../einrichtung-forms";
 import { EmbedCode } from "@/app/dashboard/ki-mitarbeiter/forms";
 import { serverEnv } from "@/lib/env";
@@ -22,7 +22,7 @@ export default async function AdminBetrieb({ params, searchParams }: { params: P
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = createServiceClient();
   const since30 = daysAgoIso(30);
-  const [{ data: b }, { data: sub }, { data: plans }, leads, convs, customers, { data: ai }, { data: activity }, { data: members }] = await Promise.all([
+  const [{ data: b }, { data: sub }, { data: plans }, leads, convs, customers, { data: ai }, { data: activity }, { data: members }, { data: numbers }] = await Promise.all([
     db.from("businesses").select("*").eq("id", id).maybeSingle(),
     db.from("subscriptions").select("*").eq("business_id", id).maybeSingle(),
     db.from("plans").select("id, name").order("sort_order"),
@@ -32,6 +32,7 @@ export default async function AdminBetrieb({ params, searchParams }: { params: P
     db.from("ai_usage").select("input_tokens, output_tokens, outcome").eq("business_id", id).gte("created_at", since30).limit(50_000),
     db.from("activity_logs").select("id, action, actor_type, created_at").eq("business_id", id).order("created_at", { ascending: false }).limit(20),
     db.from("business_members").select("role, user:users(full_name)").eq("business_id", id),
+    db.from("channel_numbers").select("id, channel, external_id, display_number, is_active").eq("business_id", id).order("created_at"),
   ]);
   if (!b) notFound();
   const [{ data: duplicates }, { data: invites }] = await Promise.all([
@@ -201,6 +202,46 @@ export default async function AdminBetrieb({ params, searchParams }: { params: P
             </CardContent>
           </Card>
         )}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Telefon und WhatsApp</CardTitle>
+            <CardDescription>
+              Nummern, über die der KI-Mitarbeiter Anrufe und WhatsApp-Nachrichten für diesen Betrieb annimmt. Wirkt nur, wenn PHONE_PROVIDER bzw.
+              WHATSAPP_PROVIDER eingeschaltet sind und der Tarif die Funktion enthält.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            {(numbers ?? []).length > 0 && (
+              <ul className="divide-y text-sm">
+                {(numbers ?? []).map((n) => (
+                  <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      {n.channel === "phone" ? "Telefon" : "WhatsApp"} · <span className="font-mono text-xs">{n.external_id}</span>
+                      {n.display_number && n.display_number !== n.external_id && ` · ${n.display_number}`}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Badge variant={n.is_active ? "success" : "outline"}>{n.is_active ? "Aktiv" : "Aus"}</Badge>
+                      <form action={toggleChannelNumber}>
+                        <input type="hidden" name="id" value={n.id} />
+                        <input type="hidden" name="active" value={n.is_active ? "false" : "true"} />
+                        <Button type="submit" variant="outline" size="sm">
+                          {n.is_active ? "Ausschalten" : "Einschalten"}
+                        </Button>
+                      </form>
+                      <form action={deleteChannelNumber}>
+                        <input type="hidden" name="id" value={n.id} />
+                        <Button type="submit" variant="ghost" size="sm">
+                          Entfernen
+                        </Button>
+                      </form>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <ChannelNumberForm businessId={b.id} />
+          </CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle>Sperrung</CardTitle>

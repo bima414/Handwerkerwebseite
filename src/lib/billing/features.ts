@@ -8,6 +8,8 @@ export const FEATURES = {
   dashboard: "Dashboard",
   widget: "Website-Chatwidget",
   appointments: "Terminassistent",
+  phone_assistant: "KI-Telefonassistent",
+  whatsapp: "WhatsApp-Assistent",
   feedback: "Feedbackmanagement",
   advanced_ai: "Erweiterte KI-Konfiguration",
   offers: "Angebote",
