@@ -35,7 +35,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Verfügbarkeitsberechnung (Arbeitszeiten, Urlaub, Feiertage, Puffer, Zeitzone) | ✅ |
 | Terminanfragen über das Widget, Bestätigung/Freigabe | ✅ |
-| Kalenderansicht im Dashboard | 🟡 Listenansicht nach Tagen; Wochenraster geplant |
+| Kalenderansicht im Dashboard | ✅ Wochenansicht (Termine, Anfragen, Abwesenheiten, Arbeitszeiten, Feiertage) plus Liste |
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
 | Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
 | Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |
@@ -45,7 +45,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Eingangsbestätigung per E-Mail an Endkunden nach Widget-Anfrage | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
 | Automatische Bewertungsbitte am Tag nach Auftragsabschluss (nur mit Einwilligung, abschaltbar) | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
 | E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | 🟡 umgesetzt mit Scaleway Transactional Email (Paris); aktiv, sobald Domain und Schlüssel hinterlegt sind (EMAIL.md) |
-| Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |
+| Google-Calendar-Synchronisation | 🟡 implementiert (belegte Zeiten lesen, bestätigte Termine eintragen); OAuth-App in Google Cloud fehlt noch, siehe GOOGLE_KALENDER.md |
 
 ## Phase 4 – Monetarisierung
 

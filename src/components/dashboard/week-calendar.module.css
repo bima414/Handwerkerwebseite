@@ -1,0 +1,299 @@
+/* Erzeugt für den Wochenkalender: feste Klassen statt Inline-Styles (die CSP erlaubt keine style-Attribute). */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+.rs1 { grid-row-start: 1; }
+.re1 { grid-row-end: 1; }
+.rs2 { grid-row-start: 2; }
+.re2 { grid-row-end: 2; }
+.rs3 { grid-row-start: 3; }
+.re3 { grid-row-end: 3; }
+.rs4 { grid-row-start: 4; }
+.re4 { grid-row-end: 4; }
+.rs5 { grid-row-start: 5; }
+.re5 { grid-row-end: 5; }
+.rs6 { grid-row-start: 6; }
+.re6 { grid-row-end: 6; }
+.rs7 { grid-row-start: 7; }
+.re7 { grid-row-end: 7; }
+.rs8 { grid-row-start: 8; }
+.re8 { grid-row-end: 8; }
+.rs9 { grid-row-start: 9; }
+.re9 { grid-row-end: 9; }
+.rs10 { grid-row-start: 10; }
+.re10 { grid-row-end: 10; }
+.rs11 { grid-row-start: 11; }
+.re11 { grid-row-end: 11; }
+.rs12 { grid-row-start: 12; }
+.re12 { grid-row-end: 12; }
+.rs13 { grid-row-start: 13; }
+.re13 { grid-row-end: 13; }
+.rs14 { grid-row-start: 14; }
+.re14 { grid-row-end: 14; }
+.rs15 { grid-row-start: 15; }
+.re15 { grid-row-end: 15; }
+.rs16 { grid-row-start: 16; }
+.re16 { grid-row-end: 16; }
+.rs17 { grid-row-start: 17; }
+.re17 { grid-row-end: 17; }
+.rs18 { grid-row-start: 18; }
+.re18 { grid-row-end: 18; }
+.rs19 { grid-row-start: 19; }
+.re19 { grid-row-end: 19; }
+.rs20 { grid-row-start: 20; }
+.re20 { grid-row-end: 20; }
+.rs21 { grid-row-start: 21; }
+.re21 { grid-row-end: 21; }
+.rs22 { grid-row-start: 22; }
+.re22 { grid-row-end: 22; }
+.rs23 { grid-row-start: 23; }
+.re23 { grid-row-end: 23; }
+.rs24 { grid-row-start: 24; }
+.re24 { grid-row-end: 24; }
+.rs25 { grid-row-start: 25; }
+.re25 { grid-row-end: 25; }
+.rs26 { grid-row-start: 26; }
+.re26 { grid-row-end: 26; }
+.rs27 { grid-row-start: 27; }
+.re27 { grid-row-end: 27; }
+.rs28 { grid-row-start: 28; }
+.re28 { grid-row-end: 28; }
+.rs29 { grid-row-start: 29; }
+.re29 { grid-row-end: 29; }
+.rs30 { grid-row-start: 30; }
+.re30 { grid-row-end: 30; }
+.rs31 { grid-row-start: 31; }
+.re31 { grid-row-end: 31; }
+.rs32 { grid-row-start: 32; }
+.re32 { grid-row-end: 32; }
+.rs33 { grid-row-start: 33; }
+.re33 { grid-row-end: 33; }
+.rs34 { grid-row-start: 34; }
+.re34 { grid-row-end: 34; }
+.rs35 { grid-row-start: 35; }
+.re35 { grid-row-end: 35; }
+.rs36 { grid-row-start: 36; }
+.re36 { grid-row-end: 36; }
+.rs37 { grid-row-start: 37; }
+.re37 { grid-row-end: 37; }
+.rs38 { grid-row-start: 38; }
+.re38 { grid-row-end: 38; }
+.rs39 { grid-row-start: 39; }
+.re39 { grid-row-end: 39; }
+.rs40 { grid-row-start: 40; }
+.re40 { grid-row-end: 40; }
+.rs41 { grid-row-start: 41; }
+.re41 { grid-row-end: 41; }
+.rs42 { grid-row-start: 42; }
+.re42 { grid-row-end: 42; }
+.rs43 { grid-row-start: 43; }
+.re43 { grid-row-end: 43; }
+.rs44 { grid-row-start: 44; }
+.re44 { grid-row-end: 44; }
+.rs45 { grid-row-start: 45; }
+.re45 { grid-row-end: 45; }
+.rs46 { grid-row-start: 46; }
+.re46 { grid-row-end: 46; }
+.rs47 { grid-row-start: 47; }
+.re47 { grid-row-end: 47; }
+.rs48 { grid-row-start: 48; }
+.re48 { grid-row-end: 48; }
+.rs49 { grid-row-start: 49; }
+.re49 { grid-row-end: 49; }
+.rs50 { grid-row-start: 50; }
+.re50 { grid-row-end: 50; }
+.rs51 { grid-row-start: 51; }
+.re51 { grid-row-end: 51; }
+.rs52 { grid-row-start: 52; }
+.re52 { grid-row-end: 52; }
+.rs53 { grid-row-start: 53; }
+.re53 { grid-row-end: 53; }
+.rs54 { grid-row-start: 54; }
+.re54 { grid-row-end: 54; }
+.rs55 { grid-row-start: 55; }
+.re55 { grid-row-end: 55; }
+.rs56 { grid-row-start: 56; }
+.re56 { grid-row-end: 56; }
+.rs57 { grid-row-start: 57; }
+.re57 { grid-row-end: 57; }
+.rs58 { grid-row-start: 58; }
+.re58 { grid-row-end: 58; }
+.rs59 { grid-row-start: 59; }
+.re59 { grid-row-end: 59; }
+.rs60 { grid-row-start: 60; }
+.re60 { grid-row-end: 60; }
+.rs61 { grid-row-start: 61; }
+.re61 { grid-row-end: 61; }
+.rs62 { grid-row-start: 62; }
+.re62 { grid-row-end: 62; }
+.rs63 { grid-row-start: 63; }
+.re63 { grid-row-end: 63; }
+.rs64 { grid-row-start: 64; }
+.re64 { grid-row-end: 64; }
+.rs65 { grid-row-start: 65; }
+.re65 { grid-row-end: 65; }
+.rs66 { grid-row-start: 66; }
+.re66 { grid-row-end: 66; }
+.rs67 { grid-row-start: 67; }
+.re67 { grid-row-end: 67; }
+.rs68 { grid-row-start: 68; }
+.re68 { grid-row-end: 68; }
+.rs69 { grid-row-start: 69; }
+.re69 { grid-row-end: 69; }
+.rs70 { grid-row-start: 70; }
+.re70 { grid-row-end: 70; }
+.rs71 { grid-row-start: 71; }
+.re71 { grid-row-end: 71; }
+.rs72 { grid-row-start: 72; }
+.re72 { grid-row-end: 72; }
+.rs73 { grid-row-start: 73; }
+.re73 { grid-row-end: 73; }
+.rs74 { grid-row-start: 74; }
+.re74 { grid-row-end: 74; }
+.rs75 { grid-row-start: 75; }
+.re75 { grid-row-end: 75; }
+.rs76 { grid-row-start: 76; }
+.re76 { grid-row-end: 76; }
+.rs77 { grid-row-start: 77; }
+.re77 { grid-row-end: 77; }
+.rs78 { grid-row-start: 78; }
+.re78 { grid-row-end: 78; }
+.rs79 { grid-row-start: 79; }
+.re79 { grid-row-end: 79; }
+.rs80 { grid-row-start: 80; }
+.re80 { grid-row-end: 80; }
+.rs81 { grid-row-start: 81; }
+.re81 { grid-row-end: 81; }
+.rs82 { grid-row-start: 82; }
+.re82 { grid-row-end: 82; }
+.rs83 { grid-row-start: 83; }
+.re83 { grid-row-end: 83; }
+.rs84 { grid-row-start: 84; }
+.re84 { grid-row-end: 84; }
+.rs85 { grid-row-start: 85; }
+.re85 { grid-row-end: 85; }
+.rs86 { grid-row-start: 86; }
+.re86 { grid-row-end: 86; }
+.rs87 { grid-row-start: 87; }
+.re87 { grid-row-end: 87; }
+.rs88 { grid-row-start: 88; }
+.re88 { grid-row-end: 88; }
+.rs89 { grid-row-start: 89; }
+.re89 { grid-row-end: 89; }
+.rs90 { grid-row-start: 90; }
+.re90 { grid-row-end: 90; }
+.rs91 { grid-row-start: 91; }
+.re91 { grid-row-end: 91; }
+.rs92 { grid-row-start: 92; }
+.re92 { grid-row-end: 92; }
+.rs93 { grid-row-start: 93; }
+.re93 { grid-row-end: 93; }
+.rs94 { grid-row-start: 94; }
+.re94 { grid-row-end: 94; }
+.rs95 { grid-row-start: 95; }
+.re95 { grid-row-end: 95; }
+.rs96 { grid-row-start: 96; }
+.re96 { grid-row-end: 96; }
+.rs97 { grid-row-start: 97; }
+.re97 { grid-row-end: 97; }
+.rows4 { grid-template-rows: repeat(4, 0.75rem); }
+.rows5 { grid-template-rows: repeat(5, 0.75rem); }
+.rows6 { grid-template-rows: repeat(6, 0.75rem); }
+.rows7 { grid-template-rows: repeat(7, 0.75rem); }
+.rows8 { grid-template-rows: repeat(8, 0.75rem); }
+.rows9 { grid-template-rows: repeat(9, 0.75rem); }
+.rows10 { grid-template-rows: repeat(10, 0.75rem); }
+.rows11 { grid-template-rows: repeat(11, 0.75rem); }
+.rows12 { grid-template-rows: repeat(12, 0.75rem); }
+.rows13 { grid-template-rows: repeat(13, 0.75rem); }
+.rows14 { grid-template-rows: repeat(14, 0.75rem); }
+.rows15 { grid-template-rows: repeat(15, 0.75rem); }
+.rows16 { grid-template-rows: repeat(16, 0.75rem); }
+.rows17 { grid-template-rows: repeat(17, 0.75rem); }
+.rows18 { grid-template-rows: repeat(18, 0.75rem); }
+.rows19 { grid-template-rows: repeat(19, 0.75rem); }
+.rows20 { grid-template-rows: repeat(20, 0.75rem); }
+.rows21 { grid-template-rows: repeat(21, 0.75rem); }
+.rows22 { grid-template-rows: repeat(22, 0.75rem); }
+.rows23 { grid-template-rows: repeat(23, 0.75rem); }
+.rows24 { grid-template-rows: repeat(24, 0.75rem); }
+.rows25 { grid-template-rows: repeat(25, 0.75rem); }
+.rows26 { grid-template-rows: repeat(26, 0.75rem); }
+.rows27 { grid-template-rows: repeat(27, 0.75rem); }
+.rows28 { grid-template-rows: repeat(28, 0.75rem); }
+.rows29 { grid-template-rows: repeat(29, 0.75rem); }
+.rows30 { grid-template-rows: repeat(30, 0.75rem); }
+.rows31 { grid-template-rows: repeat(31, 0.75rem); }
+.rows32 { grid-template-rows: repeat(32, 0.75rem); }
+.rows33 { grid-template-rows: repeat(33, 0.75rem); }
+.rows34 { grid-template-rows: repeat(34, 0.75rem); }
+.rows35 { grid-template-rows: repeat(35, 0.75rem); }
+.rows36 { grid-template-rows: repeat(36, 0.75rem); }
+.rows37 { grid-template-rows: repeat(37, 0.75rem); }
+.rows38 { grid-template-rows: repeat(38, 0.75rem); }
+.rows39 { grid-template-rows: repeat(39, 0.75rem); }
+.rows40 { grid-template-rows: repeat(40, 0.75rem); }
+.rows41 { grid-template-rows: repeat(41, 0.75rem); }
+.rows42 { grid-template-rows: repeat(42, 0.75rem); }
+.rows43 { grid-template-rows: repeat(43, 0.75rem); }
+.rows44 { grid-template-rows: repeat(44, 0.75rem); }
+.rows45 { grid-template-rows: repeat(45, 0.75rem); }
+.rows46 { grid-template-rows: repeat(46, 0.75rem); }
+.rows47 { grid-template-rows: repeat(47, 0.75rem); }
+.rows48 { grid-template-rows: repeat(48, 0.75rem); }
+.rows49 { grid-template-rows: repeat(49, 0.75rem); }
+.rows50 { grid-template-rows: repeat(50, 0.75rem); }
+.rows51 { grid-template-rows: repeat(51, 0.75rem); }
+.rows52 { grid-template-rows: repeat(52, 0.75rem); }
+.rows53 { grid-template-rows: repeat(53, 0.75rem); }
+.rows54 { grid-template-rows: repeat(54, 0.75rem); }
+.rows55 { grid-template-rows: repeat(55, 0.75rem); }
+.rows56 { grid-template-rows: repeat(56, 0.75rem); }
+.rows57 { grid-template-rows: repeat(57, 0.75rem); }
+.rows58 { grid-template-rows: repeat(58, 0.75rem); }
+.rows59 { grid-template-rows: repeat(59, 0.75rem); }
+.rows60 { grid-template-rows: repeat(60, 0.75rem); }
+.rows61 { grid-template-rows: repeat(61, 0.75rem); }
+.rows62 { grid-template-rows: repeat(62, 0.75rem); }
+.rows63 { grid-template-rows: repeat(63, 0.75rem); }
+.rows64 { grid-template-rows: repeat(64, 0.75rem); }
+.rows65 { grid-template-rows: repeat(65, 0.75rem); }
+.rows66 { grid-template-rows: repeat(66, 0.75rem); }
+.rows67 { grid-template-rows: repeat(67, 0.75rem); }
+.rows68 { grid-template-rows: repeat(68, 0.75rem); }
+.rows69 { grid-template-rows: repeat(69, 0.75rem); }
+.rows70 { grid-template-rows: repeat(70, 0.75rem); }
+.rows71 { grid-template-rows: repeat(71, 0.75rem); }
+.rows72 { grid-template-rows: repeat(72, 0.75rem); }
+.rows73 { grid-template-rows: repeat(73, 0.75rem); }
+.rows74 { grid-template-rows: repeat(74, 0.75rem); }
+.rows75 { grid-template-rows: repeat(75, 0.75rem); }
+.rows76 { grid-template-rows: repeat(76, 0.75rem); }
+.rows77 { grid-template-rows: repeat(77, 0.75rem); }
+.rows78 { grid-template-rows: repeat(78, 0.75rem); }
+.rows79 { grid-template-rows: repeat(79, 0.75rem); }
+.rows80 { grid-template-rows: repeat(80, 0.75rem); }
+.rows81 { grid-template-rows: repeat(81, 0.75rem); }
+.rows82 { grid-template-rows: repeat(82, 0.75rem); }
+.rows83 { grid-template-rows: repeat(83, 0.75rem); }
+.rows84 { grid-template-rows: repeat(84, 0.75rem); }
+.rows85 { grid-template-rows: repeat(85, 0.75rem); }
+.rows86 { grid-template-rows: repeat(86, 0.75rem); }
+.rows87 { grid-template-rows: repeat(87, 0.75rem); }
+.rows88 { grid-template-rows: repeat(88, 0.75rem); }
+.rows89 { grid-template-rows: repeat(89, 0.75rem); }
+.rows90 { grid-template-rows: repeat(90, 0.75rem); }
+.rows91 { grid-template-rows: repeat(91, 0.75rem); }
+.rows92 { grid-template-rows: repeat(92, 0.75rem); }
+.rows93 { grid-template-rows: repeat(93, 0.75rem); }
+.rows94 { grid-template-rows: repeat(94, 0.75rem); }
+.rows95 { grid-template-rows: repeat(95, 0.75rem); }
+.rows96 { grid-template-rows: repeat(96, 0.75rem); }
+.c0of1 { width: calc(100% / 1); margin-left: calc(100% * 0 / 1); }
+.c0of2 { width: calc(100% / 2); margin-left: calc(100% * 0 / 2); }
+.c1of2 { width: calc(100% / 2); margin-left: calc(100% * 1 / 2); }
+.c0of3 { width: calc(100% / 3); margin-left: calc(100% * 0 / 3); }
+.c1of3 { width: calc(100% / 3); margin-left: calc(100% * 1 / 3); }
+.c2of3 { width: calc(100% / 3); margin-left: calc(100% * 2 / 3); }
+.c0of4 { width: calc(100% / 4); margin-left: calc(100% * 0 / 4); }
+.c1of4 { width: calc(100% / 4); margin-left: calc(100% * 1 / 4); }
+.c2of4 { width: calc(100% / 4); margin-left: calc(100% * 2 / 4); }
+.c3of4 { width: calc(100% / 4); margin-left: calc(100% * 3 / 4); }
