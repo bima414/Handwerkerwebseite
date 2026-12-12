@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { FEATURES, HIDDEN_FEATURES, type Feature } from "@/lib/billing/features";
+import { FEATURES, type Feature } from "@/lib/billing/features";
 import { formatEuro } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { CtaBand, PageHero, Section } from "@/components/marketing/sections";
@@ -32,7 +32,7 @@ export default async function PreisePage() {
                 </p>
                 <p className="text-xs text-muted-foreground">{p.price_cents === null ? "Preis nach Umfang" : "zzgl. gesetzl. MwSt."}</p>
                 <ul className="my-6 flex-1 space-y-2 text-sm">
-                  {p.features.filter((f) => !HIDDEN_FEATURES.includes(f as Feature)).map((f) => (
+                  {p.features.map((f) => (
                     <li key={f} className="flex gap-2">
                       <Check className="mt-0.5 size-4 shrink-0 text-success" />
                       {FEATURES[f as Feature] ?? f}
