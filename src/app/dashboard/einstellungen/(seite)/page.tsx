@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
 import { SupportForm } from "@/components/support/support-form";
-import { EmailNotificationsForm, OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "./forms";
+import { EmailNotificationsForm, OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "../forms";
 import { emailConfigured } from "@/lib/email/send";
 import { vapidPublicKey } from "@/lib/push/send";
 import { PushSettings } from "./push-settings";

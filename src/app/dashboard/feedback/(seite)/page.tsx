@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/format";
-import { GoogleReviewUrlForm } from "./google-url-form";
+import { GoogleReviewUrlForm } from "../google-url-form";
 
 export const metadata: Metadata = { title: "Feedback" };
 

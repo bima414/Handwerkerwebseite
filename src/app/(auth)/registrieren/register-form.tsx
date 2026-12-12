@@ -92,7 +92,7 @@ export function RegisterForm() {
       </div>
 
       <SubmitButton size="lg" pendingText="Konto wird erstellt …">Kostenlos registrieren</SubmitButton>
-      <p className="text-center text-xs text-muted-foreground">14 Tage kostenlos testen. Keine Zahlungsdaten erforderlich.</p>
+      <p className="text-center text-xs text-muted-foreground">14 Tage kostenlos testen. In der Testphase wird nichts abgebucht.</p>
     </form>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
+  Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
 } from "lucide-react";
+import { HIDDEN_FEATURES } from "@/lib/billing/features";
 import { NAV_ITEMS } from "./nav-items";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
@@ -17,11 +18,26 @@ const ICONS = {
 
 type Props = { lockedFeatures: string[]; badges: Record<string, number> };
 
-function NavList({ lockedFeatures, badges, onNavigate }: Props & { onNavigate?: () => void }) {
+/**
+ * Sofortige Rückmeldung nach dem Klick, solange der Server die nächste Seite lädt:
+ * Drehsymbol am angeklickten Menüpunkt und ein schmaler Balken am oberen Bildschirmrand.
+ */
+function PendingMark() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <>
+      <Loader2 className="size-3.5 animate-spin text-white/70" aria-hidden />
+      <span role="progressbar" aria-label="Seite wird geladen" className="fixed inset-x-0 top-0 z-[60] h-1 animate-pulse bg-highlight" />
+    </>
+  );
+}
+
+function NavList({ lockedFeatures, badges, onSamePage }: Props & { onSamePage?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="grid gap-0.5" aria-label="Hauptnavigation">
-      {NAV_ITEMS.map((item) => {
+      {NAV_ITEMS.filter((item) => !item.feature || !HIDDEN_FEATURES.includes(item.feature)).map((item) => {
         const Icon = ICONS[item.icon as keyof typeof ICONS];
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const locked = item.feature && lockedFeatures.includes(item.feature);
@@ -30,7 +46,7 @@ function NavList({ lockedFeatures, badges, onNavigate }: Props & { onNavigate?: 
           <Link
             key={item.href}
             href={item.href}
-            onClick={onNavigate}
+            onClick={item.href === pathname ? onSamePage : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
               "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors md:py-2",
@@ -39,6 +55,7 @@ function NavList({ lockedFeatures, badges, onNavigate }: Props & { onNavigate?: 
           >
             <Icon className="size-4 shrink-0" />
             <span className="flex-1">{item.label}</span>
+            <PendingMark />
             {locked && <Lock className="size-3.5 text-white/40" aria-label="Nicht im Tarif enthalten" />}
             {!!badge && <span className="rounded-full bg-highlight px-1.5 text-xs font-semibold text-navy-950">{badge > 99 ? "99+" : badge}</span>}
           </Link>
@@ -61,6 +78,15 @@ export function SidebarNav(props: Props) {
 
 export function MobileNav(props: Props) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // Menü erst schließen, wenn die neue Seite da ist; bis dahin bleibt die Ladeanzeige am Menüpunkt sichtbar.
+  const [openedAt, setOpenedAt] = useState(pathname);
+  if (open && pathname !== openedAt) {
+    setOpen(false);
+    setOpenedAt(pathname);
+  } else if (!open && pathname !== openedAt) {
+    setOpenedAt(pathname);
+  }
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
     return () => {
@@ -88,7 +114,7 @@ export function MobileNav(props: Props) {
                 <X className="size-5" />
               </button>
             </div>
-            <NavList {...props} onNavigate={() => setOpen(false)} />
+            <NavList {...props} onSamePage={() => setOpen(false)} />
           </div>
         </div>
       )}

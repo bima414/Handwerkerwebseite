@@ -182,6 +182,7 @@ export async function testAssistant(prev: TestChatState, formData: FormData): Pr
   const result = await generateAssistantReply({
     knowledge: {
       businessName: ctx.business.name,
+      industry: ctx.business.industry,
       assistantName: s.assistant_name,
       phone: s.display_phone ?? ctx.business.phone,
       serviceArea: s.service_area,
