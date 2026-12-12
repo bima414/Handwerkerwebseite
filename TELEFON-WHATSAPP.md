@@ -59,8 +59,9 @@ Dann im Admin-Bereich beim Betrieb die Nummer zuordnen (Telefon: Twilio-Nummer i
 
 ## Bekannte Grenzen
 
+- Mehrere Betriebe bei WhatsApp: Der Code nutzt einen einzigen Zugangstoken der Plattform. Das passt, solange die Nummern der Betriebe in Konten liegen, auf die dieser Token Zugriff hat. Nach meinem Stand sieht Meta für Plattformen wie diese das Modell "Tech Provider" mit "Embedded Signup" vor: Jeder Betrieb behält sein eigenes WhatsApp-Business-Konto und gibt der Plattform Zugriff. Das ist noch nicht gebaut und vor dem ersten WhatsApp-Kunden mit Meta zu klären.
+- Während Spracherkennung und KI arbeiten, hört der Anrufer Stille. Wie lang, ist nicht gemessen. Wenn es mehr als etwa 3 Sekunden sind, braucht es eine kurze Zwischenansage.
 - Antworten aus dem Dashboard gehen noch nicht an WhatsApp. Das Team ruft zurück.
-- Pro Gesprächsrunde wartet der Anrufer auf Spracherkennung und KI, geschätzt 2 bis 5 Sekunden. Noch nicht gemessen.
 - Nicht gegen echte Twilio- und Meta-Konten getestet (es gibt noch keine). Getestet sind Signaturen, Abläufe, Datenbank und Mandantentrennung mit nachgebauten Anfragen.
 - Ein Betrieb, der WhatsApp schon in der WhatsApp-Business-App nutzt, kann dieselbe Nummer nur mit Metas Parallelbetrieb ("Coexistence") an die Cloud API anschließen. Vor dem ersten Kunden prüfen.
 

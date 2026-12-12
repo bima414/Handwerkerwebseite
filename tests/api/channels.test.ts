@@ -6,6 +6,9 @@ import { createHmac, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// Steuerbarer KI-Anbieter: null = KI aus (Standard wie auf Staging), sonst ein nachgebauter Anbieter.
+const ai = vi.hoisted(() => ({ provider: null as null | import("@/lib/ai/provider").LLMProvider }));
+vi.mock("@/lib/ai/provider", async (orig) => ({ ...(await orig<typeof import("@/lib/ai/provider")>()), getProvider: () => ai.provider }));
 vi.mock("next/server", async (orig) => {
   const mod = await orig<typeof import("next/server")>();
   // after() läuft im Test sofort (außerhalb eines Next.js-Requests gibt es keinen Kontext dafür).
@@ -96,6 +99,7 @@ afterAll(async () => {
 beforeEach(() => {
   vi.unstubAllEnvs();
   env();
+  ai.provider = null;
 });
 
 describe("Telefon: Schutz des Webhooks", () => {
@@ -187,6 +191,74 @@ describe("Telefon: Gespräch ohne KI", () => {
     expect(t1.xml).toContain("112");
     const { data } = await adminClient().from("notifications").select("title").eq("business_id", a.businessId).like("title", "Dringend%Telefon");
     expect(data!.length).toBe(1);
+  });
+});
+
+describe("Telefon: Gespräch mit KI", () => {
+  function fake(outputs: Array<Partial<import("@/lib/ai/schema").AssistantOutput>>) {
+    const prompts: string[] = [];
+    const histories: string[] = [];
+    let i = 0;
+    ai.provider = {
+      name: "fake",
+      model: "fake-1",
+      async generate(system, history) {
+        prompts.push(system);
+        histories.push(JSON.stringify(history));
+        const o = outputs[Math.min(i++, outputs.length - 1)];
+        return {
+          output: { reply: "", intent: "callback", needs_human: false, customer_name: "", customer_phone: "", customer_email: "", concern_summary: "", wants_appointment: false, ...o },
+          usage: { inputTokens: 100, outputTokens: 20 },
+        };
+      },
+    };
+    return { prompts, histories };
+  }
+
+  it("kennzeichnet die KI, nutzt Kanalregeln, übernimmt Zusammenfassung und Namen, gibt die Nummer nicht an die KI", async () => {
+    const { prompts, histories } = fake([
+      { reply: "Das klingt nach einem defekten Herdanschluss. Wie ist Ihr Name?", concern_summary: "Herd ohne Strom, Rückruf gewünscht" },
+      { reply: "Danke, Herr Muster. Das Team ruft Sie zurück.", customer_name: "Max Muster", concern_summary: "Herd ohne Strom, Rückruf gewünscht" },
+    ]);
+    const caller = `+49171${Math.floor(1e7 + Math.random() * 9e7)}`;
+    const base = { To: numA, From: caller, CallSid: callSid() };
+    const start = await call(base);
+    expect(start.xml).toContain("künstliche Intelligenz");
+    const t1 = await call({ ...base, SpeechResult: "Mein Herd hat keinen Strom mehr" }, "?schritt=antwort");
+    expect(t1.xml).toContain("Wie ist Ihr Name?");
+    expect(t1.xml).toContain("<Gather");
+    await call({ ...base, SpeechResult: "Max Muster" }, "?schritt=antwort");
+
+    expect(prompts[0]).toContain("KANAL TELEFON");
+    expect(prompts[0]).toContain("Frage nicht nach der Telefonnummer");
+    expect(histories.join(" ")).not.toContain(caller.slice(3));
+    const { data: lead } = await adminClient().from("leads").select("customer_name, concern, phone, status").eq("business_id", a.businessId).eq("phone", caller).single();
+    expect(lead).toEqual({ customer_name: "Max Muster", concern: "Herd ohne Strom, Rückruf gewünscht", phone: caller, status: "callback_required" });
+    const { data: usage } = await adminClient().from("ai_usage").select("provider").eq("business_id", a.businessId).eq("provider", "fake");
+    expect(usage!.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("beendet ein Gespräch spätestens nach 8 Runden", async () => {
+    fake([{ reply: "Können Sie das genauer beschreiben?" }]);
+    const base = { To: numA, From: "+4917166666666", CallSid: callSid() };
+    await call(base);
+    let last = "";
+    for (let i = 1; i <= 8; i++) last = (await call({ ...base, SpeechResult: `Satz ${i}` }, "?schritt=antwort")).xml;
+    expect(last).toContain("<Hangup/>");
+    expect(last).toContain("Auf Wiederhören");
+  });
+
+  it("Notfall und Beschwerde am Telefon nennen nicht die Nummer, die der Anrufer gerade gewählt hat", async () => {
+    await adminClient().from("businesses").update({ phone: "030 5551234" }).eq("id", a.businessId);
+    fake([{ reply: "unbenutzt" }]);
+    const base = { To: numA, From: "+4917177777777", CallSid: callSid() };
+    await call(base);
+    const fire = await call({ ...base, SpeechResult: "Aus der Steckdose kommt Rauch" }, "?schritt=antwort");
+    expect(fire.xml).toContain("112");
+    expect(fire.xml).not.toContain("555");
+    const complaint = await call({ ...base, SpeechResult: "Ich möchte mich über die Rechnung beschweren" }, "?schritt=antwort");
+    expect(complaint.xml).toContain("ruft Sie zurück");
+    expect(complaint.xml).not.toContain("555");
   });
 });
 

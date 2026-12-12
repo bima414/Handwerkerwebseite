@@ -46,10 +46,10 @@ export async function generateAssistantReply(params: {
   const meta = { provider: provider?.name ?? "none", model: provider?.model ?? "none" };
 
   if (detectEmergency(lastCustomer)) {
-    return { reply: emergencyReply(knowledge, lastCustomer), intent: "emergency", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: lastCustomer.slice(0, 300), outcome: "guardrail", usage: ZERO, ...meta };
+    return { reply: emergencyReply(knowledge, lastCustomer, channel), intent: "emergency", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: lastCustomer.slice(0, 300), outcome: "guardrail", usage: ZERO, ...meta };
   }
   if (detectComplaint(lastCustomer)) {
-    return { reply: complaintReply(knowledge), intent: "complaint", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: lastCustomer.slice(0, 300), outcome: "guardrail", usage: ZERO, ...meta };
+    return { reply: complaintReply(knowledge, channel), intent: "complaint", needsHuman: true, wantsAppointment: false, contact: NO_CONTACT, concernSummary: lastCustomer.slice(0, 300), outcome: "guardrail", usage: ZERO, ...meta };
   }
 
   if (!provider) {
