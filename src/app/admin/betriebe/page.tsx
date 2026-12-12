@@ -35,9 +35,14 @@ export default async function AdminBetriebe({ searchParams }: { searchParams: Pr
     <>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="text-2xl font-semibold">Betriebe</h1>
-        <form className="w-full sm:w-72">
-          <Input name="q" defaultValue={term} placeholder="Name suchen …" aria-label="Betrieb suchen" />
-        </form>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Link href="/admin/betriebe/neu" className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            Betrieb für Kunden einrichten
+          </Link>
+          <form className="w-full sm:w-72">
+            <Input name="q" defaultValue={term} placeholder="Name suchen …" aria-label="Betrieb suchen" />
+          </form>
+        </div>
       </div>
       <Card className="overflow-x-auto py-0">
         <table className="w-full min-w-[720px] text-sm">

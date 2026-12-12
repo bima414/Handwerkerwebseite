@@ -4,16 +4,15 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
+  BarChart3, Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
 } from "lucide-react";
-import { HIDDEN_FEATURES } from "@/lib/billing/features";
 import { NAV_ITEMS } from "./nav-items";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 const ICONS = {
   layout: LayoutDashboard, bot: Bot, inbox: Inbox, users: Users, calendar: CalendarDays, messages: MessagesSquare,
-  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard,
+  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard, chart: BarChart3,
 } as const;
 
 type Props = { lockedFeatures: string[]; badges: Record<string, number> };
@@ -37,7 +36,7 @@ function NavList({ lockedFeatures, badges, onSamePage }: Props & { onSamePage?: 
   const pathname = usePathname();
   return (
     <nav className="grid gap-0.5" aria-label="Hauptnavigation">
-      {NAV_ITEMS.filter((item) => !item.feature || !HIDDEN_FEATURES.includes(item.feature)).map((item) => {
+      {NAV_ITEMS.map((item) => {
         const Icon = ICONS[item.icon as keyof typeof ICONS];
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const locked = item.feature && lockedFeatures.includes(item.feature);
