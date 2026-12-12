@@ -12,7 +12,7 @@ import { SupportForm } from "@/components/support/support-form";
 import { EmailNotificationsForm, OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "../forms";
 import { emailConfigured } from "@/lib/email/send";
 import { vapidPublicKey } from "@/lib/push/send";
-import { PushSettings } from "./push-settings";
+import { PushSettings } from "../push-settings";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
