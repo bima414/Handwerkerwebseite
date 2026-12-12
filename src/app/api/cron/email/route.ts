@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { safeEqual } from "@/lib/security";
 import { processEmailOutbox } from "@/lib/email/outbox";
+import { processPushNotifications } from "@/lib/push/send";
 
 /**
  * Versendet fällige Benachrichtigungs-Mails (Wiederholungen nach Fehlern).
@@ -15,5 +16,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Nicht autorisiert." }, { status: 401 });
   }
   const run = await processEmailOutbox(50);
-  return NextResponse.json({ ok: true, ...run });
+  // Push-Nachrichten, deren Sofortversand ausgefallen ist (nur innerhalb von 30 Minuten sinnvoll).
+  const push = await processPushNotifications(50);
+  return NextResponse.json({ ok: true, ...run, push });
 }

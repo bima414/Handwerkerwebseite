@@ -7,7 +7,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { clientIp, hashIp, rateLimit, sha256 } from "@/lib/security";
 import type { FormState } from "@/lib/validation/common";
 import { GOOGLE_REVIEW_URL_RE } from "@/lib/reviews";
-import { scheduleEmailOutbox } from "@/lib/email/outbox";
+import { scheduleNotificationDelivery } from "@/lib/notify";
 
 const schema = z.object({
   token: z.string().min(20).max(200),
@@ -44,7 +44,7 @@ export async function submitFeedback(_prev: FormState, formData: FormData): Prom
     .maybeSingle();
   if (error || !data) return { error: "Dieser Link ist ungültig, abgelaufen oder wurde bereits verwendet." };
   // Negative Bewertungen erzeugen per Trigger eine Benachrichtigung samt E-Mail an den Betrieb.
-  if (parsed.data.rating <= 2) scheduleEmailOutbox();
+  if (parsed.data.rating <= 2) scheduleNotificationDelivery();
   return { ok: true, message: "Vielen Dank für Ihre Rückmeldung!" };
 }
 

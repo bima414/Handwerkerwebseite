@@ -67,3 +67,20 @@ test("Widget mit ungültiger Betriebs-ID bleibt unsichtbar", async ({ page, base
   await page.waitForTimeout(1500);
   await expect(page.getByRole("button", { name: "Chat öffnen" })).toHaveCount(0);
 });
+
+test("Eigener Knopf und Link mit #chat öffnen das Chatfenster (z. B. Terminlink aus dem Google-Profil)", async ({ page, baseURL }) => {
+  await page.route(/http:\/\/localhost:3199\/kunde3\.html.*/, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><html lang="de"><body><h1>Elektro Muster</h1><a href="#chat" data-handwerkai-open>Anfrage stellen</a><script src="${baseURL}/widget.js" data-business-id="${t.publicId}" async></script></body></html>`,
+    }),
+  );
+  await page.goto("http://localhost:3199/kunde3.html#chat");
+  await expect(page.getByRole("dialog", { name: "Chat" })).toBeVisible();
+
+  await page.goto("http://localhost:3199/kunde3.html");
+  await expect(page.getByRole("button", { name: "Chat öffnen" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Chat" })).toBeHidden();
+  await page.getByRole("link", { name: "Anfrage stellen" }).click();
+  await expect(page.getByRole("dialog", { name: "Chat" })).toBeVisible();
+});

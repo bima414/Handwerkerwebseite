@@ -20,6 +20,7 @@ export const TENANT_TABLES = [
   "notifications",
   "offer_items",
   "offers",
+  "push_subscriptions",
   "services",
   "subscriptions",
   "support_tickets",

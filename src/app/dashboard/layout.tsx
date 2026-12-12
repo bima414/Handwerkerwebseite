@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, LogOut } from "lucide-react";
 import { requireBusiness } from "@/lib/auth/dal";
@@ -7,6 +8,12 @@ import { NAV_ITEMS } from "@/components/dashboard/nav-items";
 import { Badge } from "@/components/ui/badge";
 import { trialDaysLeft, isSubscriptionUsable } from "@/lib/billing/features";
 import { logout } from "@/app/(auth)/actions";
+
+// Vom Home-Bildschirm geöffnet läuft das Dashboard wie eine App (Voraussetzung für Push auf iPhone/iPad).
+export const metadata: Metadata = {
+  appleWebApp: { capable: true, title: "HandwerkAI", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
+};
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireBusiness();

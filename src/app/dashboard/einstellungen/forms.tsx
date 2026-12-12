@@ -107,19 +107,44 @@ export function PrivacyForm({ retention, policyUrl }: { retention: number; polic
   );
 }
 
-export function EmailNotificationsForm({ enabled, address, configured }: { enabled: boolean; address: string | null; configured: boolean }) {
+export function EmailNotificationsForm({
+  settings,
+  address,
+  configured,
+  feedbackIncluded,
+}: {
+  settings: { email_notifications: boolean; lead_confirmation_email: boolean; auto_feedback_request: boolean };
+  address: string | null;
+  configured: boolean;
+  feedbackIncluded: boolean;
+}) {
   const [state, action] = useActionState<FormState, FormData>(updateEmailNotifications, {});
   return (
     <form action={action} className="grid gap-4">
       <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name="email_notifications" defaultChecked={enabled} className="mt-0.5 size-4" />
+        <input type="checkbox" name="email_notifications" defaultChecked={settings.email_notifications} className="mt-0.5 size-4" />
         <span>
-          E-Mail bei neuen Anfragen, Rückrufwünschen, Terminanfragen, Übergaben an das Team und negativen Bewertungen
+          E-Mail an Sie bei neuen Anfragen, Rückrufwünschen, Terminanfragen, Übergaben an das Team und negativen Bewertungen
           {address ? ` an ${address}` : ""}.
         </span>
       </label>
       {!address && <p className="text-xs text-muted-foreground">Tragen Sie oben in den Betriebsdaten eine E-Mail-Adresse ein, sonst kann nichts zugestellt werden.</p>}
-      {!configured && <p className="text-xs text-muted-foreground">Der E-Mail-Versand der Plattform ist noch nicht eingerichtet. Benachrichtigungen erscheinen bis dahin nur im Dashboard.</p>}
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="lead_confirmation_email" defaultChecked={settings.lead_confirmation_email} className="mt-0.5 size-4" />
+        <span>
+          Eingangsbestätigung an Kunden, die im Chat eine Anfrage mit E-Mail-Adresse abschicken. Die Mail nennt nur Ihren Betrieb und Ihre
+          Telefonnummer, nicht den Inhalt der Anfrage. Antworten darauf gehen an Ihre Adresse.
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="auto_feedback_request" defaultChecked={settings.auto_feedback_request} disabled={!feedbackIncluded} className="mt-0.5 size-4" />
+        <span>
+          Bewertungsbitte automatisch am Tag nach dem Abschluss eines Auftrags senden. Nur an Kunden, die in Bewertungsanfragen per E-Mail
+          eingewilligt haben, höchstens einmal in 90 Tagen je Kunde.
+          {!feedbackIncluded && " Feedbackmanagement ist in Ihrem Tarif nicht enthalten."}
+        </span>
+      </label>
+      {!configured && <p className="text-xs text-muted-foreground">Der E-Mail-Versand der Plattform ist noch nicht eingerichtet. Bis dahin werden keine E-Mails verschickt, Benachrichtigungen erscheinen nur im Dashboard.</p>}
       <FormMessage state={state} />
       <SubmitButton className="justify-self-start">Speichern</SubmitButton>
     </form>
