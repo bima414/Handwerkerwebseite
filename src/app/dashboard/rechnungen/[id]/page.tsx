@@ -82,6 +82,7 @@ export default async function RechnungPage({ params }: { params: Promise<{ id: s
                   vat_rate: Number(invoice.vat_rate),
                   valid_until: invoice.due_date ?? "",
                   customer_id: invoice.customer_id ?? "",
+                  lead_id: invoice.lead_id ?? "",
                   items: [...invoice.items]
                     .sort((a, b) => a.position - b.position)
                     .map((i) => ({ kind: i.kind, description: i.description, quantity: String(Number(i.quantity)).replace(".", ","), unit: i.unit, unit_price: (i.unit_price_cents / 100).toFixed(2).replace(".", ",") })),

@@ -43,9 +43,16 @@ const STEPS = ["Leistungen", "Gebiet & Kontakt", "Öffnungszeiten", "Grenzen & �
 export function OnboardingWizard({
   businessName,
   defaults,
+  action: submitAction = completeOnboarding,
+  hiddenFields = {},
+  heading = "Ihren KI-Mitarbeiter einrichten",
 }: {
   businessName: string;
   defaults: { display_phone: string; opening_hours: OpeningHours; city: string };
+  /** Für die Einrichtung durch den Plattformbetreiber: eigene Server Action und versteckte Felder (z. B. business_id). */
+  action?: (prev: FormState, formData: FormData) => Promise<FormState>;
+  hiddenFields?: Record<string, string>;
+  heading?: string;
 }) {
   const [step, setStep] = useState(0);
   const [services, setServices] = useState<Service[]>([]);
@@ -61,7 +68,7 @@ export function OnboardingWizard({
   const [assistantName, setAssistantName] = useState("Digitaler Assistent");
   const [greeting, setGreeting] = useState(`Hallo! Ich bin der digitale Assistent von ${businessName}. Wie kann ich Ihnen helfen?`);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [state, action] = useActionState<FormState, FormData>(completeOnboarding, {});
+  const [state, action] = useActionState<FormState, FormData>(submitAction, {});
 
   const payload = useMemo(
     () =>
@@ -103,7 +110,7 @@ export function OnboardingWizard({
   return (
     <div className="grid gap-6">
       <div>
-        <h1 className="text-2xl font-semibold sm:text-3xl">Ihren KI-Mitarbeiter einrichten</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">{heading}</h1>
         <p className="mt-1 text-muted-foreground">
           Je genauer Ihre Angaben, desto besser kann der Assistent Ihre Kunden beraten. Alles lässt sich später ändern.
         </p>
@@ -297,6 +304,9 @@ export function OnboardingWizard({
             ) : (
               <form action={action}>
                 <input type="hidden" name="payload" value={payload} />
+                {Object.entries(hiddenFields).map(([name, value]) => (
+                  <input key={name} type="hidden" name={name} value={value} />
+                ))}
                 <SubmitButton pendingText="Assistent wird erstellt …">
                   <Check /> Assistent erstellen
                 </SubmitButton>

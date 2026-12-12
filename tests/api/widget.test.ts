@@ -18,11 +18,14 @@ import * as appointmentsRoute from "@/app/api/widget/appointments/route";
 let a: TestTenant;
 let b: TestTenant;
 let ipCounter = 0;
+const SITE = "https://elektro-widgettest.de";
+const ORIGIN = "https://www.elektro-widgettest.de";
 
 function req(method: string, path: string, opts: { body?: unknown; token?: string; ip?: string; origin?: string } = {}) {
   const headers: Record<string, string> = { "content-type": "application/json", "x-forwarded-for": opts.ip ?? `10.0.0.${++ipCounter % 250}` };
   if (opts.token) headers["x-widget-token"] = opts.token;
-  if (opts.origin) headers.origin = opts.origin;
+  // Das Widget antwortet nur auf der Domain des Betriebs: Standard ist die Origin der Test-Webseite.
+  if (opts.origin !== "") headers.origin = opts.origin ?? ORIGIN;
   return new NextRequest(`http://localhost:3000${path}`, { method, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
 }
 
@@ -50,8 +53,9 @@ async function start(t: TestTenant) {
 }
 
 beforeAll(async () => {
-  a = await createTenant("wa");
-  b = await createTenant("wb");
+  // Beide Test-Betriebe auf derselben Domain, damit alle Anfragen mit derselben Standard-Origin laufen.
+  a = await createTenant("wa", { website: SITE });
+  b = await createTenant("wb", { website: SITE });
   await completeOnboarding(a);
   await completeOnboarding(b);
 });
@@ -83,11 +87,31 @@ describe("Widget-Konfiguration", () => {
     await adminClient().from("businesses").update({ status: "active" }).eq("id", b.businessId);
   });
 
-  it("respektiert die Origin-Allowlist", async () => {
-    await adminClient().from("business_settings").update({ widget_allowed_origins: ["https://elektro-a.de"] }).eq("business_id", a.businessId);
-    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://evil.example" }))).status).toBe(403);
-    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://elektro-a.de" }))).status).toBe(200);
+  it("ist für noch nicht freigeschaltete Betriebe nicht verfügbar", async () => {
+    await adminClient().from("businesses").update({ status: "pending" }).eq("id", b.businessId);
+    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${b.publicId}`))).status).toBe(404);
+    const res = await conversationsRoute.POST(req("POST", "/api/widget/conversations", { body: { business: b.publicId, consent: true } }));
+    expect(res.status).toBe(404);
+    await adminClient().from("businesses").update({ status: "active" }).eq("id", b.businessId);
+  });
+
+  it("respektiert die Origin-Allowlist innerhalb der eigenen Domain", async () => {
+    await adminClient().from("business_settings").update({ widget_allowed_origins: ["https://shop.elektro-widgettest.de"] }).eq("business_id", a.businessId);
+    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: ORIGIN }))).status).toBe(403);
+    expect((await configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin: "https://shop.elektro-widgettest.de" }))).status).toBe(200);
     await adminClient().from("business_settings").update({ widget_allowed_origins: [] }).eq("business_id", a.businessId);
+  });
+
+  it("läuft nur auf der Domain des Betriebs", async () => {
+    const config = (origin: string) => configRoute.GET(req("GET", `/api/widget/config?business=${a.publicId}`, { origin }));
+    expect((await config("https://elektro-widgettest.de")).status).toBe(200);
+    expect((await config("https://shop.elektro-widgettest.de")).status).toBe(200);
+    expect((await config("https://andere-firma.de")).status).toBe(403);
+    expect((await config("https://elektro-widgettest.de.evil.example")).status).toBe(403);
+    expect((await config("https://fakeelektro-widgettest.de")).status).toBe(403);
+    expect((await config("")).status).toBe(403);
+    const conv = await conversationsRoute.POST(req("POST", "/api/widget/conversations", { body: { business: a.publicId, consent: true }, origin: "https://andere-firma.de" }));
+    expect(conv.status).toBe(403);
   });
 });
 
@@ -177,6 +201,51 @@ describe("Anfragen und Termine", () => {
 
     // Für Betrieb B unsichtbar
     const { data: seenByB } = await b.client.from("leads").select("id").eq("id", lead);
+    expect(seenByB).toEqual([]);
+  });
+
+  it("speichert die freiwillige Einwilligung in Bewertungsanfragen nur mit E-Mail und nur für diese Adresse", async () => {
+    const contact = async (body: Record<string, unknown>) => {
+      const c = await start(a);
+      const res = await contactRoute.POST(req("POST", "/api/widget/contact", { token: c.token, body: { business: a.publicId, conversation: c.conversation, concern: "Bewertung", ...body } }));
+      expect(res.status).toBe(201);
+      const { lead } = await res.json();
+      const { data } = await adminClient().from("leads").select("customer_id").eq("id", lead).single();
+      const { data: customer } = await adminClient()
+        .from("customers")
+        .select("email, feedback_consent_at, feedback_consent_source")
+        .eq("id", data!.customer_id!)
+        .single();
+      return customer!;
+    };
+
+    // Mit Häkchen und E-Mail: Einwilligung mit Quelle "widget"
+    const yes = await contact({ name: "Ja Kunde", email: "ja@example.test", feedback_consent: true });
+    expect(yes.feedback_consent_source).toBe("widget");
+    expect(yes.feedback_consent_at).not.toBeNull();
+
+    // Ohne Häkchen: keine Einwilligung
+    const no = await contact({ name: "Nein Kunde", email: "nein@example.test" });
+    expect(no.feedback_consent_at).toBeNull();
+
+    // Häkchen ohne E-Mail: keine Einwilligung
+    const noMail = await contact({ name: "Ohne Mail", phone: "0151 1111111", feedback_consent: true });
+    expect(noMail.feedback_consent_at).toBeNull();
+
+    // Kunde über Telefon gefunden, aber mit anderer gespeicherter Adresse: Einwilligung gilt nicht für die alte Adresse
+    await adminClient().from("customers").insert({ business_id: a.businessId, name: "Alt Kunde", phone: "0151 2222222", email: "alt@example.test" });
+    const other = await contact({ name: "Alt Kunde", phone: "0151 2222222", email: "neu@example.test", feedback_consent: true });
+    expect(other.email).toBe("alt@example.test");
+    expect(other.feedback_consent_at).toBeNull();
+
+    // Bestehende Einwilligung bleibt unverändert, ein späteres Nein nimmt sie nicht zurück
+    const again = await contact({ name: "Ja Kunde", email: "JA@example.test" });
+    expect(again.feedback_consent_at).toBe(yes.feedback_consent_at);
+    const twice = await contact({ name: "Ja Kunde", email: "ja@example.test", feedback_consent: true });
+    expect(twice.feedback_consent_at).toBe(yes.feedback_consent_at);
+
+    // Betrieb B sieht die Kunden von A nicht
+    const { data: seenByB } = await b.client.from("customers").select("id").eq("email", "ja@example.test");
     expect(seenByB).toEqual([]);
   });
 

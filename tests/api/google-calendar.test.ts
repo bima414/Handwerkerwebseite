@@ -24,6 +24,8 @@ import * as callbackRoute from "@/app/api/integrations/google/callback/route";
 let a: TestTenant;
 let b: TestTenant;
 let ip = 0;
+const SITE = "https://elektro-kalendertest.de";
+const ORIGIN = "https://www.elektro-kalendertest.de";
 const realFetch = globalThis.fetch;
 const googleCalls: { url: string; body: string }[] = [];
 let googleMode: "busy-all-day" | "down" | "revoked" = "busy-all-day";
@@ -31,6 +33,8 @@ let googleMode: "busy-all-day" | "down" | "revoked" = "busy-all-day";
 function req(method: string, path: string, opts: { body?: unknown; token?: string } = {}) {
   const headers: Record<string, string> = { "content-type": "application/json", "x-forwarded-for": `10.9.0.${++ip % 250}` };
   if (opts.token) headers["x-widget-token"] = opts.token;
+  // Das Widget antwortet nur auf der Webseite des Betriebs.
+  headers.origin = ORIGIN;
   return new NextRequest(`http://localhost:3000${path}`, { method, headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
 }
 
@@ -86,8 +90,8 @@ async function slotsFor(t: TestTenant, c: { conversation: string; token: string 
 }
 
 beforeAll(async () => {
-  a = await createTenant("ga");
-  b = await createTenant("gb");
+  a = await createTenant("ga", { website: SITE });
+  b = await createTenant("gb", { website: SITE });
   await onboard(a);
   await onboard(b);
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
@@ -154,7 +158,7 @@ describe("Google Kalender im Website-Chat", () => {
   it("widerruft der Betrieb den Zugriff bei Google, wird die Verbindung als Fehler markiert", async () => {
     googleMode = "revoked";
     // Zwischengespeicherten Zugriffstoken umgehen: neuer Betrieb mit eigener Verbindung
-    const t = await createTenant("gc");
+    const t = await createTenant("gc", { website: SITE });
     try {
       await onboard(t);
       await connectGoogle(t);

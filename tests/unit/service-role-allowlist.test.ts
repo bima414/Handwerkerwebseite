@@ -21,6 +21,7 @@ const ALLOWED: Record<string, string> = {
   "src/lib/billing/sync.ts": "Abo-Abgleich aus Stripe-Events",
   "src/lib/billing/stripe.ts": "Tarif- und Preis-Zuordnung",
   "src/app/dashboard/abonnement/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern",
+  "src/app/testphase-starten/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern (Karte für die Testphase)",
   "src/app/dashboard/ki-mitarbeiter/actions.ts": "ai_usage-Protokoll für den eigenen Betrieb",
   "src/app/api/cron/cleanup/route.ts": "Cron, geschützt per CRON_SECRET",
   "src/app/(marketing)/kontakt/actions.ts": "Kontaktformular der Website (contact_requests)",
@@ -32,6 +33,9 @@ const ALLOWED: Record<string, string> = {
   "src/app/admin/tarife/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/fehler/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/lib/integrations/google-calendar.ts": "Verschlüsselte Google-Zugänge (integration_secrets nur für service_role), immer mit business_id-Filter",
+  "src/app/admin/einrichtung.ts": "Plattform-Admin nach requireAdmin(): Betrieb für Kunden einrichten, Einladungslink",
+  "src/app/admin/betriebe/[id]/einrichten/page.tsx": "Plattform-Admin nach requireAdmin()",
+  "src/app/(auth)/einladung/[token]/actions.ts": "Einladungslink des Inhabers, Zugriff über Token-Hash (redeem_owner_invite)",
 };
 
 function walk(dir: string): string[] {

@@ -54,7 +54,7 @@ nur mit dem HandwerkAI-Kalender.
 
 ## Datenbank
 
-Die Migration `supabase/migrations/20261211000300_google_calendar.sql` muss auf der jeweiligen Datenbank laufen
+Die Migration `supabase/migrations/20261212000200_google_calendar.sql` muss auf der jeweiligen Datenbank laufen
 (Supabase SQL-Editor). Sie legt `integration_secrets` an und ergänzt `appointments.external_calendar`.
 
 ## Grenzen im Teststatus und vor dem Livegang
