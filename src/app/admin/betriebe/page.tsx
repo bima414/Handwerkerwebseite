@@ -4,7 +4,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { formatDate } from "@/lib/format";
+import { BUSINESS_STATUS, formatDate } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
 
 export const metadata = { title: "Betriebe" };
@@ -20,6 +20,17 @@ export default async function AdminBetriebe({ searchParams }: { searchParams: Pr
     .limit(200);
   if (term) query = query.ilike("name", `%${term}%`);
   const { data } = await query;
+  // Für wartende Betriebe direkt auf mögliche Doppelanmeldungen hinweisen.
+  const db = createServiceClient();
+  const pendingDupes = new Map<string, number>();
+  await Promise.all(
+    (data ?? [])
+      .filter((b) => b.status === "pending")
+      .map(async (b) => {
+        const { data: d } = await db.rpc("business_duplicates", { p_business_id: b.id });
+        if (d?.length) pendingDupes.set(b.id, d.length);
+      }),
+  );
   return (
     <>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -54,7 +65,12 @@ export default async function AdminBetriebe({ searchParams }: { searchParams: Pr
                 <td className="px-4 py-2 uppercase">{b.subscription?.plan_id ?? "–"}</td>
                 <td className="px-4 py-2">{b.subscription ? SUBSCRIPTION_STATUS_LABEL[b.subscription.status] ?? b.subscription.status : "–"}</td>
                 <td className="px-4 py-2">
-                  <Badge variant={b.status === "active" ? "success" : "danger"}>{b.status === "active" ? "Aktiv" : "Gesperrt"}</Badge>
+                  <Badge variant={BUSINESS_STATUS[b.status].variant}>{BUSINESS_STATUS[b.status].label}</Badge>
+                  {pendingDupes.has(b.id) && (
+                    <Badge variant="danger" className="ml-1">
+                      Doppelanmeldung?
+                    </Badge>
+                  )}
                 </td>
                 <td className="px-4 py-2">{formatDate(b.created_at)}</td>
               </tr>

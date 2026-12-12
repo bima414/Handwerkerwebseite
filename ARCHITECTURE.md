@@ -51,6 +51,14 @@ getroffenen technischen Entscheidungen (ADRs am Ende).
 * **Trigger `prevent_business_change`**: `business_id` ist nach dem Anlegen unveränderlich.
 * **Gesperrte Betriebe** (`businesses.status = 'suspended'`) verlieren sofort jeden Datenzugriff;
   den eigenen Betriebsdatensatz sehen sie weiter, um einen Sperrhinweis anzuzeigen.
+* **Freischaltung**: Neue Betriebe starten mit `businesses.status = 'pending'` und sehen bis zur Freigabe im
+  Admin-Bereich (RPC `approve_business`, nur Service-Role) nur einen Wartehinweis (`/freischaltung`). RLS
+  behandelt sie wie gesperrte Betriebe, das Widget antwortet nicht. Die 14-tägige Testphase beginnt mit der Freigabe.
+* **Schutz der Testphase**: Webseite ist Pflicht, daraus entsteht `businesses.website_domain` (vom Betrieb nicht
+  änderbar). Die Testphase startet erst, wenn bei Stripe eine Karte hinterlegt ist (Checkout im Modus `setup`, keine
+  Abbuchung). Der Webhook ruft `start_trial` auf: je Karten-Fingerprint (nur SHA-256) und je Domain eine Testphase,
+  Sperrliste `private.trial_claims` bleibt auch nach Löschung eines Betriebs. `business_duplicates` zeigt dem Admin
+  gleiche Webseite, Telefonnummer, E-Mail, Adresse, Firmenname oder Karte.
 * **Registrierung** über die RPC `create_business` (SECURITY DEFINER, atomar): Betrieb, Inhaber-
   Mitgliedschaft, Einstellungen und 14-tägige Testphase entstehen in einer Transaktion.
 * **Rollen**: `owner`, `admin`, `staff`. Konfiguration (Leistungen, Wissensbasis, Einstellungen)
@@ -159,6 +167,8 @@ Ohne KI läuft ein fester Aufnahme-Ablauf. Details, Kosten und offene Rechtsfrag
 
 * `public/widget.js`: Vanilla-JS, kein Framework, rendert in **Shadow DOM** (keine CSS-Konflikte mit
   WordPress-Themes), lädt Konfiguration über `GET /api/widget/config?business=PUBLIC_ID`.
+* Das Widget antwortet nur auf Origins der Betriebsdomain (inkl. Subdomains). Hinweis: Das schützt vor dem Einbau
+  auf fremden Webseiten, nicht vor Skripten, die einen Origin-Header fälschen (dafür Rate Limit und Tarifprüfung).
 * `public_id` (`hw_…`) ist **kein Geheimnis**; serverseitig wird daraus die `business_id` aufgelöst.
 * Pro Unterhaltung erzeugt der Server ein zufälliges 256-Bit-Token; gespeichert wird nur der SHA-256-Hash.
   Nachrichten ohne passendes Token werden abgelehnt → kein Zugriff auf fremde Unterhaltungen.
@@ -219,6 +229,23 @@ Ohne KI läuft ein fester Aufnahme-Ablauf. Details, Kosten und offene Rechtsfrag
 * `/api/cron/cleanup` (täglich, `vercel.json`): löscht Chatverläufe nach `data_retention_days`
   (Anfragen bleiben erhalten, Verknüpfung wird entfernt) und alte Rate-Limit-Zähler. Geschützt per
   `Authorization: Bearer CRON_SECRET` (zeitkonstanter Vergleich).
+
+## 8d. Erfolgsmessung und Google-Bewertungen
+
+* **Anfrage → Auftrag → Umsatz**: RPC `public.lead_funnel(business_id, von, bis)` (security invoker, RLS greift).
+  Zählt Anfragen eines Zeitraums je Quelle. Auftrag: Status „Abgeschlossen“, angenommenes Angebot, freigegebene
+  Rechnung oder eingetragener Auftragswert (`leads.won_value_cents`). Umsatz: freigegebene, nicht stornierte
+  Rechnungen netto (direkt über `invoices.lead_id` oder über das Angebot), sonst der Auftragswert.
+  Das Dashboard zeigt das Chatwidget getrennt von den übrigen Quellen (30/90/365 Tage).
+* **Google-Bewertungslink** in `business_settings.google_review_url`, per Check-Constraint nur `https` auf
+  Google-Domains (keine offene Weiterleitung). Jeder Kunde sieht den Knopf „Auf Google bewerten“, vor und nach
+  dem Feedback, unabhängig von der Sternezahl (kein Review-Gating, Google-Richtlinien, § 5 UWG).
+  Der erste Klick wird in `feedback.google_redirect_at` erfasst (nur serverseitig schreibbar).
+* **Einwilligung** in Bewertungsanfragen per E-Mail: `customers.feedback_consent_at/_source`. Ohne Einwilligung
+  gibt es keine E-Mail-Vorlage, nur den Link zur persönlichen Weitergabe (BGH, 10.07.2018, VI ZR 225/17).
+  Im Chatwidget kann der Kunde beim Kontaktformular freiwillig ein Häkchen setzen (Quelle `widget`). Gespeichert wird
+  es nur mit E-Mail-Adresse und nur, wenn die gespeicherte Adresse des Kunden die eingegebene ist; eine bestehende
+  Einwilligung wird nicht überschrieben, ein fehlendes Häkchen nimmt keine zurück (Widerruf im Kundenformular).
 
 ## 9. Sicherheit & Datenschutz (DSGVO)
 

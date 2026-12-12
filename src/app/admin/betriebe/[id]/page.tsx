@@ -5,9 +5,9 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
+import { BUSINESS_STATUS, formatDate, formatDateTime, daysAgoIso } from "@/lib/format";
 import { SUBSCRIPTION_STATUS_LABEL } from "@/lib/billing/features";
-import { deleteChannelNumber, toggleChannelNumber, unsuspendBusiness } from "../../actions";
+import { approveBusiness, deleteChannelNumber, toggleChannelNumber, unsuspendBusiness } from "../../actions";
 import { ChannelNumberForm, SubscriptionForm, SuspendForm } from "../../forms";
 
 export const metadata = { title: "Betrieb" };
@@ -31,6 +31,7 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
     db.from("channel_numbers").select("id, channel, external_id, display_number, is_active").eq("business_id", id).order("created_at"),
   ]);
   if (!b) notFound();
+  const { data: duplicates } = await db.rpc("business_duplicates", { p_business_id: id });
   const tokens = (ai ?? []).reduce((s, r) => s + r.input_tokens + r.output_tokens, 0);
 
   return (
@@ -40,11 +41,32 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
       </Link>
       <div className="mt-2 mb-6 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">{b.name}</h1>
-        <Badge variant={b.status === "active" ? "success" : "danger"}>{b.status === "active" ? "Aktiv" : "Gesperrt"}</Badge>
+        <Badge variant={BUSINESS_STATUS[b.status].variant}>{BUSINESS_STATUS[b.status].label}</Badge>
       </div>
       <p className="mb-6 rounded-lg bg-info-soft px-4 py-2 text-xs text-navy-900">
         Datenschutz: Der Admin-Bereich zeigt nur Betriebs- und Nutzungsdaten, keine Chat- oder Kundeninhalte. Jede Änderung wird protokolliert.
       </p>
+      {duplicates && duplicates.length > 0 && (
+        <Card className="mb-6 border-warning" data-testid="duplicates">
+          <CardHeader>
+            <CardTitle>Mögliche Doppelanmeldung</CardTitle>
+            <CardDescription>Diese Betriebe haben gleiche Angaben. Bitte vor der Freischaltung prüfen.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ul className="grid gap-2 text-sm">
+              {duplicates.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-center gap-2">
+                  <Link href={`/admin/betriebe/${d.id}`} className="font-medium hover:underline">
+                    {d.name}
+                  </Link>
+                  <Badge variant={BUSINESS_STATUS[d.status].variant}>{BUSINESS_STATUS[d.status].label}</Badge>
+                  <span className="text-muted-foreground">{d.reasons.join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -61,6 +83,8 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             <span>
               {b.street}, {b.postal_code} {b.city}
             </span>
+            <span className="text-muted-foreground">Webseite</span>
+            <span>{b.website_domain ?? "–"}</span>
             <span className="text-muted-foreground">Öffentliche ID</span>
             <span className="font-mono text-xs">{b.public_id}</span>
             <span className="text-muted-foreground">Registriert</span>
@@ -99,6 +123,8 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             <CardDescription>
               {sub ? `${sub.plan_id.toUpperCase()} · ${SUBSCRIPTION_STATUS_LABEL[sub.status] ?? sub.status}` : "Kein Abonnement"}
               {sub?.stripe_subscription_id && " · über Stripe verwaltet (Webhooks überschreiben manuelle Änderungen)"}
+              {sub && (sub.card_verified_at ? ` · Karte bestätigt am ${formatDate(sub.card_verified_at)}` : " · Keine Karte hinterlegt")}
+              {sub?.trial_denied_reason && ` · Testphase verweigert (${sub.trial_denied_reason === "card" ? "Karte" : "Webseite"} schon genutzt)`}
             </CardDescription>
           </CardHeader>
           {sub && (
@@ -107,6 +133,23 @@ export default async function AdminBetrieb({ params }: { params: Promise<{ id: s
             </CardContent>
           )}
         </Card>
+        {b.status === "pending" && (
+          <Card className="border-primary">
+            <CardHeader>
+              <CardTitle>Freischaltung</CardTitle>
+              <CardDescription>
+                Der Betrieb hat sich registriert und sieht bis zur Freischaltung nur einen Wartehinweis. Vorher prüfen: echter Betrieb,
+                Vertrag zur Auftragsverarbeitung abgeschlossen. Die Testphase (14 Tage) beginnt mit der Freischaltung.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form action={approveBusiness}>
+                <input type="hidden" name="id" value={b.id} />
+                <Button type="submit">Betrieb freischalten</Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Telefon und WhatsApp</CardTitle>

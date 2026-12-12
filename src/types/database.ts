@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"business_settings": {
                   Row: {
-                    "appointment_auto_confirm": boolean,"assistant_name": string,"booking_horizon_days": number,"buffer_minutes": number,"business_id": string,"data_retention_days": number,"default_appointment_minutes": number,"display_phone": string | null,"emergency_info": string,"escalation_rules": string,"excluded_services": string,"greeting": string,"holiday_state": string,"min_notice_hours": number,"opening_hours": NonNullable<Json>,"privacy_policy_url": string | null,"service_area": string,"timezone": string,"updated_at": string,"widget_allowed_origins": (string)[],"widget_enabled": boolean
+                    "appointment_auto_confirm": boolean,"assistant_name": string,"booking_horizon_days": number,"buffer_minutes": number,"business_id": string,"data_retention_days": number,"default_appointment_minutes": number,"display_phone": string | null,"emergency_info": string,"escalation_rules": string,"excluded_services": string,"google_review_url": string | null,"greeting": string,"holiday_state": string,"min_notice_hours": number,"opening_hours": NonNullable<Json>,"privacy_policy_url": string | null,"service_area": string,"timezone": string,"updated_at": string,"widget_allowed_origins": (string)[],"widget_enabled": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id": string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
+                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id": string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
                   }
                   Update: {
-                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id"?: string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
+                    "appointment_auto_confirm"?: boolean,"assistant_name"?: string,"booking_horizon_days"?: number,"buffer_minutes"?: number,"business_id"?: string,"data_retention_days"?: number,"default_appointment_minutes"?: number,"display_phone"?: string | null,"emergency_info"?: string,"escalation_rules"?: string,"excluded_services"?: string,"google_review_url"?: string | null,"greeting"?: string,"holiday_state"?: string,"min_notice_hours"?: number,"opening_hours"?: NonNullable<Json>,"privacy_policy_url"?: string | null,"service_area"?: string,"timezone"?: string,"updated_at"?: string,"widget_allowed_origins"?: (string)[],"widget_enabled"?: boolean
                   }
                   Relationships: [
                     {
@@ -137,14 +137,14 @@ isOneToOne: true
                   ]
                 },"businesses": {
                   Row: {
-                    "brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null
+                    "approved_at": string | null,"approved_by": string | null,"brand_color": string,"city": string | null,"contact_name": string,"created_at": string,"email": string | null,"id": string,"industry": string,"logo_url": string | null,"name": string,"onboarding_completed_at": string | null,"phone": string | null,"postal_code": string | null,"public_id": string,"status": string,"street": string | null,"suspended_reason": string | null,"updated_at": string,"website": string | null,"website_domain": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name": string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null,"website_domain"?: never
                   }
                   Update: {
-                    "brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null
+                    "approved_at"?: string | null,"approved_by"?: string | null,"brand_color"?: string,"city"?: string | null,"contact_name"?: string,"created_at"?: string,"email"?: string | null,"id"?: string,"industry"?: string,"logo_url"?: string | null,"name"?: string,"onboarding_completed_at"?: string | null,"phone"?: string | null,"postal_code"?: string | null,"public_id"?: string,"status"?: string,"street"?: string | null,"suspended_reason"?: string | null,"updated_at"?: string,"website"?: string | null,"website_domain"?: never
                   }
                   Relationships: [
                     
@@ -231,14 +231,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "business_id": string,"city": string | null,"created_at": string,"email": string | null,"id": string,"name": string,"notes": string,"phone": string | null,"postal_code": string | null,"source": string,"street": string | null,"updated_at": string
+                    "business_id": string,"city": string | null,"created_at": string,"email": string | null,"feedback_consent_at": string | null,"feedback_consent_source": string | null,"id": string,"name": string,"notes": string,"phone": string | null,"postal_code": string | null,"source": string,"street": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"city"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name": string,"notes"?: string,"phone"?: string | null,"postal_code"?: string | null,"source"?: string,"street"?: string | null,"updated_at"?: string
+                    "business_id": string,"city"?: string | null,"created_at"?: string,"email"?: string | null,"feedback_consent_at"?: string | null,"feedback_consent_source"?: string | null,"id"?: string,"name": string,"notes"?: string,"phone"?: string | null,"postal_code"?: string | null,"source"?: string,"street"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "business_id"?: string,"city"?: string | null,"created_at"?: string,"email"?: string | null,"id"?: string,"name"?: string,"notes"?: string,"phone"?: string | null,"postal_code"?: string | null,"source"?: string,"street"?: string | null,"updated_at"?: string
+                    "business_id"?: string,"city"?: string | null,"created_at"?: string,"email"?: string | null,"feedback_consent_at"?: string | null,"feedback_consent_source"?: string | null,"id"?: string,"name"?: string,"notes"?: string,"phone"?: string | null,"postal_code"?: string | null,"source"?: string,"street"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"feedback": {
                   Row: {
-                    "business_id": string,"comment": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"expires_at": string,"id": string,"lead_id": string | null,"rating": number | null,"requested_at": string,"submitted_at": string | null,"suggestion": string | null,"token_hash": string
+                    "business_id": string,"comment": string | null,"created_at": string,"created_by": string | null,"customer_id": string | null,"expires_at": string,"google_redirect_at": string | null,"id": string,"lead_id": string | null,"rating": number | null,"requested_at": string,"submitted_at": string | null,"suggestion": string | null,"token_hash": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"comment"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"expires_at"?: string,"id"?: string,"lead_id"?: string | null,"rating"?: number | null,"requested_at"?: string,"submitted_at"?: string | null,"suggestion"?: string | null,"token_hash": string
+                    "business_id": string,"comment"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"expires_at"?: string,"google_redirect_at"?: string | null,"id"?: string,"lead_id"?: string | null,"rating"?: number | null,"requested_at"?: string,"submitted_at"?: string | null,"suggestion"?: string | null,"token_hash": string
                   }
                   Update: {
-                    "business_id"?: string,"comment"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"expires_at"?: string,"id"?: string,"lead_id"?: string | null,"rating"?: number | null,"requested_at"?: string,"submitted_at"?: string | null,"suggestion"?: string | null,"token_hash"?: string
+                    "business_id"?: string,"comment"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"expires_at"?: string,"google_redirect_at"?: string | null,"id"?: string,"lead_id"?: string | null,"rating"?: number | null,"requested_at"?: string,"submitted_at"?: string | null,"suggestion"?: string | null,"token_hash"?: string
                   }
                   Relationships: [
                     {
@@ -349,14 +349,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "approved_at": string | null,"approved_by": string | null,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"due_date": string | null,"id": string,"net_total_cents": number,"notes": string,"number": string | null,"offer_id": string | null,"service_date": string | null,"status": string,"title": string,"updated_at": string,"vat_rate": number
+                    "approved_at": string | null,"approved_by": string | null,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"due_date": string | null,"id": string,"lead_id": string | null,"net_total_cents": number,"notes": string,"number": string | null,"offer_id": string | null,"service_date": string | null,"status": string,"title": string,"updated_at": string,"vat_rate": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"lead_id"?: string | null,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
                   }
                   Update: {
-                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
+                    "approved_at"?: string | null,"approved_by"?: string | null,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"due_date"?: string | null,"id"?: string,"lead_id"?: string | null,"net_total_cents"?: number,"notes"?: string,"number"?: string | null,"offer_id"?: string | null,"service_date"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"vat_rate"?: number
                   }
                   Relationships: [
                     {
@@ -389,6 +389,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_lead_fk"
+      columns: ["business_id","lead_id"]
+isOneToOne: false
+      referencedRelation: "leads"
+      referencedColumns: ["business_id","id"]
     }
                   ]
                 },"knowledge_documents": {
@@ -419,14 +425,14 @@ isOneToOne: false
                   ]
                 },"leads": {
                   Row: {
-                    "assigned_to": string | null,"business_id": string,"concern": string,"conversation_id": string | null,"created_at": string,"customer_id": string | null,"customer_name": string,"email": string | null,"id": string,"phone": string | null,"preferred_time": string | null,"source": string,"status": string,"updated_at": string
+                    "assigned_to": string | null,"business_id": string,"concern": string,"conversation_id": string | null,"created_at": string,"customer_id": string | null,"customer_name": string,"email": string | null,"id": string,"phone": string | null,"preferred_time": string | null,"source": string,"status": string,"updated_at": string,"won_value_cents": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "assigned_to"?: string | null,"business_id": string,"concern": string,"conversation_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_name": string,"email"?: string | null,"id"?: string,"phone"?: string | null,"preferred_time"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string
+                    "assigned_to"?: string | null,"business_id": string,"concern": string,"conversation_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_name": string,"email"?: string | null,"id"?: string,"phone"?: string | null,"preferred_time"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string,"won_value_cents"?: number | null
                   }
                   Update: {
-                    "assigned_to"?: string | null,"business_id"?: string,"concern"?: string,"conversation_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string,"email"?: string | null,"id"?: string,"phone"?: string | null,"preferred_time"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string
+                    "assigned_to"?: string | null,"business_id"?: string,"concern"?: string,"conversation_id"?: string | null,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string,"email"?: string | null,"id"?: string,"phone"?: string | null,"preferred_time"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string,"won_value_cents"?: number | null
                   }
                   Relationships: [
                     {
@@ -655,14 +661,14 @@ isOneToOne: false
                   ]
                 },"subscriptions": {
                   Row: {
-                    "business_id": string,"cancel_at_period_end": boolean,"created_at": string,"current_period_end": string | null,"id": string,"plan_id": string,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"trial_ends_at": string | null,"updated_at": string
+                    "business_id": string,"cancel_at_period_end": boolean,"card_verified_at": string | null,"created_at": string,"current_period_end": string | null,"id": string,"plan_id": string,"status": string,"stripe_customer_id": string | null,"stripe_subscription_id": string | null,"trial_denied_reason": string | null,"trial_ends_at": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id": string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
+                    "business_id": string,"cancel_at_period_end"?: boolean,"card_verified_at"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id": string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_denied_reason"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "business_id"?: string,"cancel_at_period_end"?: boolean,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id"?: string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
+                    "business_id"?: string,"cancel_at_period_end"?: boolean,"card_verified_at"?: string | null,"created_at"?: string,"current_period_end"?: string | null,"id"?: string,"plan_id"?: string,"status"?: string,"stripe_customer_id"?: string | null,"stripe_subscription_id"?: string | null,"trial_denied_reason"?: string | null,"trial_ends_at"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -745,7 +751,15 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "channel_claim_event":
+            "approve_business":
+{ Args: { "p_admin": string,"p_business_id": string }; Returns: boolean
+                           },
+"business_duplicates":
+{ Args: { "p_business_id": string }; Returns: {
+              "id": string,"name": string,"reasons": (string)[],"status": string
+            }[]
+                           },
+"channel_claim_event":
 { Args: { "p_event_hash": string,"p_provider": string }; Returns: boolean
                            },
 "channel_open_conversation":
@@ -763,11 +777,19 @@ isOneToOne: false
 "hook_mfa_verification_attempt":
 { Args: { "event": Json }; Returns: Json
                            },
+"lead_funnel":
+{ Args: { "p_business_id": string,"p_from": string,"p_to": string }; Returns: {
+              "leads": number,"paid_cents": number,"revenue_cents": number,"source": string,"with_appointment": number,"won": number
+            }[]
+                           },
 "purge_expired_conversations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "rate_limit_hit":
 { Args: { "p_key": string,"p_limit": number,"p_window_seconds": number }; Returns: boolean
+                           },
+"start_trial":
+{ Args: { "p_business_id": string,"p_card_hash": string }; Returns: string
                            },
 "widget_add_customer_message":
 { Args: { "p_content": string,"p_conversation_id": string,"p_public_id": string,"p_token_hash": string }; Returns: Json
@@ -803,7 +825,7 @@ isOneToOne: false
 { Args: { "p_public_id": string }; Returns: Json
                            },
 "widget_save_contact":
-{ Args: { "p_city": string,"p_concern": string,"p_conversation_id": string,"p_email": string,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
+{ Args: { "p_city": string,"p_concern": string,"p_conversation_id": string,"p_email": string,"p_feedback_consent"?: boolean,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
                            },
 "widget_service_duration":
 { Args: { "p_public_id": string,"p_service_id": string }; Returns: number

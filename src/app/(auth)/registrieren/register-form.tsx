@@ -55,7 +55,7 @@ export function RegisterForm() {
             <Input id="city" name="city" autoComplete="address-level2" />
           </Field>
         </div>
-        <Field label="Webseite" htmlFor="website" error={e.website} optional>
+        <Field label="Webseite" htmlFor="website" error={e.website} hint="Ihr Chatassistent läuft auf dieser Webseite. Eine spätere Änderung erfolgt über unseren Support.">
           <Input id="website" name="website" type="url" inputMode="url" placeholder="www.elektro-muster.de" />
         </Field>
       </fieldset>

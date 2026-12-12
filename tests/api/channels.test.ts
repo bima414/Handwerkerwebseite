@@ -294,7 +294,7 @@ describe("Telefon: Mandantentrennung", () => {
     const { data: conv } = await adminClient().from("conversations").select("id, access_token_hash").eq("business_id", a.businessId).eq("channel", "phone").order("created_at", { ascending: false }).limit(1).single();
     const url = `http://localhost:3000/api/widget/messages?business=${a.publicId}&conversation=${conv!.id}`;
     // Selbst wer den gespeicherten Hash kennt, kann ihn nicht als Token verwenden (der Server hasht das Token erneut).
-    const res = await messagesRoute.GET(new NextRequest(url, { headers: { "x-widget-token": conv!.access_token_hash!, "x-forwarded-for": "10.9.9.9" } }));
+    const res = await messagesRoute.GET(new NextRequest(url, { headers: { "x-widget-token": conv!.access_token_hash!, "x-forwarded-for": "10.9.9.9", origin: new URL(a.website).origin } }));
     expect(res.status).toBe(401);
   });
 });

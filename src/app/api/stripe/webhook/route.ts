@@ -4,6 +4,7 @@ import { getStripe } from "@/lib/billing/stripe";
 import { syncSubscription } from "@/lib/billing/sync";
 import { createServiceClient } from "@/lib/supabase/service";
 import { logError, logSystemActivity } from "@/lib/audit";
+import { sha256 } from "@/lib/security";
 
 export async function POST(request: NextRequest) {
   const stripe = getStripe();
@@ -43,6 +44,7 @@ async function handleEvent(stripe: Stripe, event: Stripe.Event) {
   switch (event.type) {
     case "checkout.session.completed": {
       const session = event.data.object;
+      if (session.mode === "setup") return handleTrialCard(stripe, session);
       if (session.mode !== "subscription" || !session.subscription) return;
       const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
       const sub = await stripe.subscriptions.retrieve(subId);
@@ -73,4 +75,28 @@ async function handleEvent(stripe: Stripe, event: Stripe.Event) {
     default:
       return;
   }
+}
+
+/**
+ * Karte für die Testphase hinterlegt: Fingerprint der Karte (nur als Hash) gegen die Sperrliste prüfen
+ * und die Testphase starten oder verweigern. Zuordnung nur, wenn der Stripe-Kunde zum Betrieb gehört.
+ */
+async function handleTrialCard(stripe: Stripe, session: Stripe.Checkout.Session) {
+  const businessId = session.metadata?.business_id;
+  if (session.metadata?.purpose !== "trial_card" || !businessId || !session.setup_intent || !session.customer) return;
+  const customerId = typeof session.customer === "string" ? session.customer : session.customer.id;
+  const db = createServiceClient();
+  const { data: sub } = await db.from("subscriptions").select("stripe_customer_id").eq("business_id", businessId).maybeSingle();
+  if (!sub || sub.stripe_customer_id !== customerId) {
+    await logError("stripe.trial_card", new Error("Stripe-Kunde passt nicht zum Betrieb"), { session: session.id }, businessId);
+    return;
+  }
+  const setupIntentId = typeof session.setup_intent === "string" ? session.setup_intent : session.setup_intent.id;
+  const intent = await stripe.setupIntents.retrieve(setupIntentId, { expand: ["payment_method"] });
+  const pm = intent.payment_method;
+  const fingerprint = pm && typeof pm !== "string" ? pm.card?.fingerprint : null;
+  if (intent.status !== "succeeded" || !fingerprint) throw new Error("Karte nicht bestätigt");
+  const { data: result, error } = await db.rpc("start_trial", { p_business_id: businessId, p_card_hash: sha256(`card:${fingerprint}`) });
+  if (error) throw error;
+  await logSystemActivity({ businessId, actorType: "system", action: "trial.card_checked", entityType: "subscription", metadata: { result } });
 }

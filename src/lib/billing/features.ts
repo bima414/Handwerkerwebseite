@@ -40,14 +40,26 @@ export type SubscriptionStatus =
 export type SubscriptionLike = {
   status: string;
   trial_ends_at: string | null;
+  card_verified_at: string | null;
+  stripe_subscription_id: string | null;
   plan: { features: string[] } | null;
 };
 
+type UsableInput = Pick<SubscriptionLike, "status" | "trial_ends_at" | "card_verified_at" | "stripe_subscription_id">;
+
+/**
+ * Wartet die Testphase noch auf eine hinterlegte Zahlungskarte?
+ * Spiegelt private.has_feature: Testphase nur mit Karte (oder laufendem Stripe-Abo).
+ */
+export function needsCardForTrial(sub: UsableInput | null) {
+  return Boolean(sub && sub.status === "trialing" && !sub.card_verified_at && !sub.stripe_subscription_id);
+}
+
 /** Darf das Abonnement aktuell genutzt werden? (past_due = Kulanzzeit bis Stripe final kündigt) */
-export function isSubscriptionUsable(sub: Pick<SubscriptionLike, "status" | "trial_ends_at"> | null, now = new Date()) {
+export function isSubscriptionUsable(sub: UsableInput | null, now = new Date()) {
   if (!sub) return false;
   if (sub.status === "active" || sub.status === "past_due") return true;
-  if (sub.status === "trialing") return !sub.trial_ends_at || new Date(sub.trial_ends_at) > now;
+  if (sub.status === "trialing") return !needsCardForTrial(sub) && Boolean(sub.trial_ends_at) && new Date(sub.trial_ends_at!) > now;
   return false;
 }
 
