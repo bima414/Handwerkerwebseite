@@ -78,6 +78,19 @@ export async function updatePrivacy(_prev: FormState, formData: FormData): Promi
   return { ok: true, message: "Datenschutzeinstellungen gespeichert." };
 }
 
+/** E-Mail an die Adresse des Betriebs bei neuen Anfragen, Rückrufwünschen, Terminanfragen, negativen Bewertungen. */
+export async function updateEmailNotifications(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireBusiness();
+  requireRole(ctx, ["owner", "admin"]);
+  const enabled = formData.get("email_notifications") === "on";
+  const supabase = await createClient();
+  const { error } = await supabase.from("business_settings").update({ email_notifications: enabled }).eq("business_id", ctx.business.id);
+  if (error) return { error: "Speichern fehlgeschlagen." };
+  await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "settings.email_notifications", entityType: "business", entityId: ctx.business.id, metadata: { enabled } });
+  revalidatePath(PATH);
+  return { ok: true, message: enabled ? "E-Mail-Benachrichtigungen sind eingeschaltet." : "E-Mail-Benachrichtigungen sind ausgeschaltet." };
+}
+
 const passwordChangeSchema = z
   .object({ password: passwordSchema, password_confirm: z.string() })
   .refine((v) => v.password === v.password_confirm, { message: "Passwörter stimmen nicht überein.", path: ["password_confirm"] });

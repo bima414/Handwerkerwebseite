@@ -24,6 +24,7 @@ const ALLOWED: Record<string, string> = {
   "src/app/testphase-starten/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern (Karte für die Testphase)",
   "src/app/dashboard/ki-mitarbeiter/actions.ts": "ai_usage-Protokoll für den eigenen Betrieb",
   "src/app/api/cron/cleanup/route.ts": "Cron, geschützt per CRON_SECRET",
+  "src/lib/email/outbox.ts": "E-Mail-Warteschlange email_outbox (nur Service-Role, für Nutzer unsichtbar)",
   "src/app/(marketing)/kontakt/actions.ts": "Kontaktformular der Website (contact_requests)",
   "src/app/admin/actions.ts": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/page.tsx": "Plattform-Admin nach requireAdmin()",

@@ -7,10 +7,21 @@ import { randomToken, sha256 } from "@/lib/security";
 import { serverEnv } from "@/lib/env";
 import { logActivity } from "@/lib/audit";
 import { canEmailFeedbackRequest, feedbackMailto, googleReviewUrlSchema } from "@/lib/reviews";
+import { emailConfigured } from "@/lib/email/send";
+import { sendFeedbackEmail } from "@/lib/email/outbox";
 import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
 import { z } from "@/lib/zod";
 
-export type FeedbackLinkState = { link?: string; mailto?: string; consentMissing?: boolean; error?: string };
+export type FeedbackLinkState = {
+  link?: string;
+  mailto?: string;
+  consentMissing?: boolean;
+  /** Adresse, an die die Bewertungsbitte über den Versanddienst gegangen ist. */
+  emailedTo?: string;
+  /** Versand war gewünscht, ist aber fehlgeschlagen. Der Link bleibt nutzbar. */
+  emailError?: string;
+  error?: string;
+};
 
 /** Erzeugt einen einmaligen Feedback-Link für eine abgeschlossene Anfrage. */
 export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: FormData): Promise<FeedbackLinkState> {
@@ -23,14 +34,14 @@ export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: 
   if (!lead || lead.status !== "completed") return { error: "Feedback kann nur für abgeschlossene Aufträge angefragt werden." };
 
   const token = randomToken();
-  const { error } = await supabase.from("feedback").insert({
+  const { data: created, error } = await supabase.from("feedback").insert({
     business_id: ctx.business.id,
     lead_id: lead.id,
     customer_id: lead.customer_id,
     token_hash: sha256(token),
     created_by: ctx.userId,
-  });
-  if (error) return { error: "Feedbackanfrage konnte nicht erstellt werden." };
+  }).select("id").single();
+  if (error || !created) return { error: "Feedbackanfrage konnte nicht erstellt werden." };
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "feedback.requested", entityType: "lead", entityId: lead.id });
   revalidatePath(`/dashboard/anfragen/${lead.id}`);
   const link = `${serverEnv.appUrl}/feedback/${token}`;
@@ -40,7 +51,13 @@ export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: 
     ? await supabase.from("customers").select("email, feedback_consent_at").eq("id", lead.customer_id).eq("business_id", ctx.business.id).maybeSingle()
     : { data: null };
   if (canEmailFeedbackRequest(customer)) {
-    return { link, mailto: feedbackMailto({ to: customer!.email!, businessName: ctx.business.name, link }) };
+    const to = customer!.email!;
+    if (formData.get("delivery") === "email" && emailConfigured()) {
+      const sent = await sendFeedbackEmail({ businessId: ctx.business.id, feedbackId: created.id, to, businessName: ctx.business.name, replyTo: ctx.business.email, link });
+      await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: sent.ok ? "feedback.emailed" : "feedback.email_failed", entityType: "lead", entityId: lead.id });
+      return sent.ok ? { link, emailedTo: to } : { link, mailto: feedbackMailto({ to, businessName: ctx.business.name, link }), emailError: "Die E-Mail konnte nicht versendet werden. Bitte geben Sie den Link selbst weiter." };
+    }
+    return { link, mailto: feedbackMailto({ to, businessName: ctx.business.name, link }) };
   }
   return { link, consentMissing: true };
 }

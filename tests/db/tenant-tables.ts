@@ -7,6 +7,7 @@ export const TENANT_TABLES = [
   "business_settings",
   "conversations",
   "customers",
+  "email_outbox",
   "error_logs",
   "feedback",
   "integrations",
