@@ -2,7 +2,7 @@
 
 import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useState } from "react";
-import { changePassword, updateOpeningHours, updatePrivacy, updateProfile } from "./actions";
+import { changePassword, updateEmailNotifications, updateOpeningHours, updatePrivacy, updateProfile } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
@@ -51,8 +51,8 @@ export function ProfileForm({ profile, disabled }: { profile: Profile; disabled:
         <Field label="Telefon" htmlFor="phone" error={e.phone}>
           <Input id="phone" name="phone" type="tel" defaultValue={profile.phone ?? ""} />
         </Field>
-        <Field label="Website" htmlFor="website" error={e.website} optional>
-          <Input id="website" name="website" defaultValue={profile.website ?? ""} />
+        <Field label="Website" htmlFor="website" hint="Das Chatwidget läuft nur auf dieser Domain. Änderungen bitte über den Support.">
+          <Input id="website" defaultValue={profile.website ?? ""} readOnly disabled />
         </Field>
         <Field label="Straße und Hausnummer" htmlFor="street" error={e.street} className="sm:col-span-2">
           <Input id="street" name="street" defaultValue={profile.street ?? ""} />
@@ -101,6 +101,50 @@ export function PrivacyForm({ retention, policyUrl }: { retention: number; polic
       <Field label="Link zu Ihrer Datenschutzerklärung" htmlFor="privacy_policy_url" error={e.privacy_policy_url} hint="Wird im Chatfenster bei der Einwilligung verlinkt." optional>
         <Input id="privacy_policy_url" name="privacy_policy_url" defaultValue={policyUrl ?? ""} placeholder="https://www.ihre-firma.de/datenschutz" />
       </Field>
+      <FormMessage state={state} />
+      <SubmitButton className="justify-self-start">Speichern</SubmitButton>
+    </form>
+  );
+}
+
+export function EmailNotificationsForm({
+  settings,
+  address,
+  configured,
+  feedbackIncluded,
+}: {
+  settings: { email_notifications: boolean; lead_confirmation_email: boolean; auto_feedback_request: boolean };
+  address: string | null;
+  configured: boolean;
+  feedbackIncluded: boolean;
+}) {
+  const [state, action] = useActionState<FormState, FormData>(updateEmailNotifications, {});
+  return (
+    <form action={action} className="grid gap-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="email_notifications" defaultChecked={settings.email_notifications} className="mt-0.5 size-4" />
+        <span>
+          E-Mail an Sie bei neuen Anfragen, Rückrufwünschen, Terminanfragen, Übergaben an das Team und negativen Bewertungen
+          {address ? ` an ${address}` : ""}.
+        </span>
+      </label>
+      {!address && <p className="text-xs text-muted-foreground">Tragen Sie oben in den Betriebsdaten eine E-Mail-Adresse ein, sonst kann nichts zugestellt werden.</p>}
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="lead_confirmation_email" defaultChecked={settings.lead_confirmation_email} className="mt-0.5 size-4" />
+        <span>
+          Eingangsbestätigung an Kunden, die im Chat eine Anfrage mit E-Mail-Adresse abschicken. Die Mail nennt nur Ihren Betrieb und Ihre
+          Telefonnummer, nicht den Inhalt der Anfrage. Antworten darauf gehen an Ihre Adresse.
+        </span>
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" name="auto_feedback_request" defaultChecked={settings.auto_feedback_request} disabled={!feedbackIncluded} className="mt-0.5 size-4" />
+        <span>
+          Bewertungsbitte automatisch am Tag nach dem Abschluss eines Auftrags senden. Nur an Kunden, die in Bewertungsanfragen per E-Mail
+          eingewilligt haben, höchstens einmal in 90 Tagen je Kunde.
+          {!feedbackIncluded && " Feedbackmanagement ist in Ihrem Tarif nicht enthalten."}
+        </span>
+      </label>
+      {!configured && <p className="text-xs text-muted-foreground">Der E-Mail-Versand der Plattform ist noch nicht eingerichtet. Bis dahin werden keine E-Mails verschickt, Benachrichtigungen erscheinen nur im Dashboard.</p>}
       <FormMessage state={state} />
       <SubmitButton className="justify-self-start">Speichern</SubmitButton>
     </form>

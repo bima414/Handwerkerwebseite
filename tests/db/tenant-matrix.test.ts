@@ -29,8 +29,10 @@ function rowFor(table: TenantTable, ids: Record<string, string>): Record<string,
     case "time_off": return { starts_at: later(8), ends_at: later(9) };
     case "appointments": return { title: "Termin B", starts_at: later(10), ends_at: later(11) };
     case "feedback": return { token_hash: `hash-${randomUUID()}` };
+    case "email_outbox": return { kind: "feedback_request", feedback_id: ids.feedback };
     case "notifications": return { type: "system", title: "Nur für B" };
     case "offers": return { title: "Angebot B" };
+    case "push_subscriptions": return { user_id: ids.user, endpoint: `https://fcm.googleapis.com/fcm/send/b-${randomUUID()}`, p256dh: "key", auth: "auth" };
     case "offer_items": return { offer_id: ids.offer, description: "Position B" };
     case "invoices": return { title: "Rechnung B" };
     case "invoice_items": return { invoice_id: ids.invoice, description: "Position B" };
@@ -60,8 +62,8 @@ beforeAll(async () => {
   // Premium für B, damit alle Tabellen befüllbar sind (Seed läuft ohnehin als Service-Role).
   await admin.from("subscriptions").update({ plan_id: "premium", status: "active" }).eq("business_id", b.businessId);
 
-  const ids: Record<string, string> = {};
-  const order: TenantTable[] = ["conversations", "offers", "invoices"];
+  const ids: Record<string, string> = { user: b.userId };
+  const order: TenantTable[] = ["conversations", "offers", "invoices", "feedback"];
   for (const t of order) {
     const { data, error } = await admin.from(t).insert({ business_id: b.businessId, ...rowFor(t, ids) }).select("*").single();
     if (error) throw new Error(`${t}: ${error.message}`);
@@ -116,6 +118,8 @@ describe.each(TENANT_TABLES)("Mandantentrennung in %s", (table) => {
       conversation: seeded.get("conversations")!.id as string,
       offer: seeded.get("offers")!.id as string,
       invoice: seeded.get("invoices")!.id as string,
+      feedback: seeded.get("feedback")!.id as string,
+      user: b.userId,
     };
     const extra = table === "business_members" ? { user_id: a.userId } : {};
     const { error } = await client.from(table).insert({ business_id: b.businessId, ...rowFor(table, ids), ...extra });

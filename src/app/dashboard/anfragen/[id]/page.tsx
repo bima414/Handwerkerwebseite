@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarPlus, Mail, MessageSquare, Phone, User } from "lucide-react";
+import { ArrowLeft, CalendarPlus, FilePlus, Mail, MessageSquare, Phone, ReceiptText, User } from "lucide-react";
 import { requireBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge, LeadStatusBadge } from "@/components/dashboard/status-badge";
-import { formatDateTime, SOURCE_LABEL } from "@/lib/format";
+import { formatDateTime, formatEuro, SOURCE_LABEL } from "@/lib/format";
+import { INVOICE_STATUS, OFFER_STATUS } from "@/lib/documents/items";
+import { Badge } from "@/components/ui/badge";
 import { LeadStatusForm } from "./status-form";
 import { FeedbackRequestButton } from "@/app/dashboard/feedback/request-button";
+import { emailConfigured } from "@/lib/email/send";
+import { canEmailFeedbackRequest } from "@/lib/reviews";
 
 export const metadata: Metadata = { title: "Anfrage" };
 
@@ -23,14 +27,32 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
   const { data: lead } = await supabase.from("leads").select("*").eq("id", id).eq("business_id", bid).maybeSingle();
   if (!lead) notFound();
 
-  const [{ data: members }, { data: messages }, { data: appointments }, { data: feedback }] = await Promise.all([
+  const [{ data: members }, { data: messages }, { data: appointments }, { data: feedback }, { data: offers }] = await Promise.all([
     supabase.from("business_members").select("user_id, users(full_name)").eq("business_id", bid),
     lead.conversation_id
       ? supabase.from("messages").select("id, role, content, created_at").eq("business_id", bid).eq("conversation_id", lead.conversation_id).order("created_at").limit(200)
       : Promise.resolve({ data: [] as { id: string; role: string; content: string; created_at: string }[] }),
     supabase.from("appointments").select("id, title, starts_at, status").eq("business_id", bid).eq("lead_id", id).order("starts_at"),
     supabase.from("feedback").select("id, rating, submitted_at").eq("business_id", bid).eq("lead_id", id).limit(1).maybeSingle(),
+    supabase.from("offers").select("id, number, title, status, net_total_cents").eq("business_id", bid).eq("lead_id", id).order("created_at"),
   ]);
+  // Rechnungen direkt an der Anfrage oder über ein Angebot der Anfrage (gleiche Regel wie in der Auswertung)
+  const offerIds = (offers ?? []).map((o) => o.id);
+  const { data: invoiceRows } = await supabase
+    .from("invoices")
+    .select("id, number, title, status, net_total_cents, lead_id, offer_id")
+    .eq("business_id", bid)
+    .or(offerIds.length ? `lead_id.eq.${id},offer_id.in.(${offerIds.join(",")})` : `lead_id.eq.${id}`)
+    .order("created_at");
+  const invoices = (invoiceRows ?? []).filter((i) => i.lead_id === id || (!i.lead_id && i.offer_id && offerIds.includes(i.offer_id)));
+  const invoicedCents = invoices.filter((i) => ["approved", "sent", "paid"].includes(i.status)).reduce((s, i) => s + i.net_total_cents, 0);
+
+  // Direktversand der Bewertungsbitte nur mit Einwilligung des Kunden und eingerichtetem Versanddienst.
+  let feedbackEmailTo: string | null = null;
+  if (!feedback && lead.status === "completed" && lead.customer_id && emailConfigured()) {
+    const { data: customer } = await supabase.from("customers").select("email, feedback_consent_at").eq("id", lead.customer_id).eq("business_id", bid).maybeSingle();
+    if (canEmailFeedbackRequest(customer)) feedbackEmailTo = customer!.email;
+  }
 
   const memberList = (members ?? []).map((m) => ({ id: m.user_id, name: (m.users as { full_name: string } | null)?.full_name || "Mitarbeiter" }));
 
@@ -125,7 +147,50 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <CardTitle>Bearbeitung</CardTitle>
             </CardHeader>
             <CardContent>
-              <LeadStatusForm id={lead.id} status={lead.status} assignedTo={lead.assigned_to} members={memberList} />
+              <LeadStatusForm id={lead.id} status={lead.status} assignedTo={lead.assigned_to} wonValueCents={lead.won_value_cents} members={memberList} />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Auftrag und Umsatz</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3 text-sm">
+              <div className="flex justify-between" data-testid="lead-revenue">
+                <span className="text-muted-foreground">{invoicedCents > 0 ? "Umsatz aus Rechnungen (netto)" : "Auftragswert (netto)"}</span>
+                <span className="font-semibold tabular-nums">
+                  {invoicedCents > 0 ? formatEuro(invoicedCents) : lead.won_value_cents !== null ? formatEuro(lead.won_value_cents) : "–"}
+                </span>
+              </div>
+              {offers?.map((o) => (
+                <Link key={o.id} href={`/dashboard/angebote/${o.id}`} className="flex items-center justify-between gap-2 hover:underline">
+                  <span className="truncate">Angebot {o.number ?? "(Entwurf)"} · {formatEuro(o.net_total_cents)}</span>
+                  <Badge variant={OFFER_STATUS[o.status as keyof typeof OFFER_STATUS].variant}>{OFFER_STATUS[o.status as keyof typeof OFFER_STATUS].label}</Badge>
+                </Link>
+              ))}
+              {invoices.map((i) => (
+                <Link key={i.id} href={`/dashboard/rechnungen/${i.id}`} className="flex items-center justify-between gap-2 hover:underline">
+                  <span className="truncate">Rechnung {i.number ?? "(Entwurf)"} · {formatEuro(i.net_total_cents)}</span>
+                  <Badge variant={INVOICE_STATUS[i.status as keyof typeof INVOICE_STATUS].variant}>{INVOICE_STATUS[i.status as keyof typeof INVOICE_STATUS].label}</Badge>
+                </Link>
+              ))}
+              {(ctx.can("offers") || ctx.can("invoices")) && (
+                <div className="flex flex-wrap gap-2">
+                  {ctx.can("offers") && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/dashboard/angebote/neu?anfrage=${lead.id}`}>
+                        <FilePlus /> Angebot
+                      </Link>
+                    </Button>
+                  )}
+                  {ctx.can("invoices") && (
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/dashboard/rechnungen/neu?anfrage=${lead.id}`}>
+                        <ReceiptText /> Rechnung
+                      </Link>
+                    </Button>
+                  )}
+                </div>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -156,12 +221,13 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                 <CardTitle>Feedback</CardTitle>
               </CardHeader>
               <CardContent>
-                {feedback ? (
-                  <p className="text-sm text-muted-foreground">
-                    {feedback.submitted_at ? `Bewertung erhalten: ${feedback.rating} von 5` : "Feedbackanfrage erstellt, noch keine Antwort."}
-                  </p>
-                ) : lead.status === "completed" ? (
-                  <FeedbackRequestButton leadId={lead.id} />
+                {feedback || lead.status === "completed" ? (
+                  // Bleibt nach dem Anlegen gemountet, damit der neue Link nach revalidatePath sichtbar bleibt.
+                  <FeedbackRequestButton
+                    leadId={lead.id}
+                    emailTo={feedbackEmailTo}
+                    status={feedback ? (feedback.submitted_at ? `Bewertung erhalten: ${feedback.rating} von 5` : "Feedbackanfrage erstellt, noch keine Antwort.") : null}
+                  />
                 ) : (
                   <p className="text-sm text-muted-foreground">Nach Abschluss des Auftrags können Sie eine Feedbackanfrage erstellen.</p>
                 )}

@@ -21,8 +21,11 @@ const ALLOWED: Record<string, string> = {
   "src/lib/billing/sync.ts": "Abo-Abgleich aus Stripe-Events",
   "src/lib/billing/stripe.ts": "Tarif- und Preis-Zuordnung",
   "src/app/dashboard/abonnement/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern",
+  "src/app/testphase-starten/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern (Karte für die Testphase)",
   "src/app/dashboard/ki-mitarbeiter/actions.ts": "ai_usage-Protokoll für den eigenen Betrieb",
   "src/app/api/cron/cleanup/route.ts": "Cron, geschützt per CRON_SECRET",
+  "src/lib/email/outbox.ts": "E-Mail-Warteschlange email_outbox (nur Service-Role, für Nutzer unsichtbar) und automatische Bewertungsbitten",
+  "src/lib/push/send.ts": "Push-Versand an die Geräte aller Mitglieder eines Betriebs (claim_push_notifications nur für service_role)",
   "src/app/(marketing)/kontakt/actions.ts": "Kontaktformular der Website (contact_requests)",
   "src/app/admin/actions.ts": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/page.tsx": "Plattform-Admin nach requireAdmin()",
@@ -31,6 +34,9 @@ const ALLOWED: Record<string, string> = {
   "src/app/admin/support/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/tarife/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/fehler/page.tsx": "Plattform-Admin nach requireAdmin()",
+  "src/app/admin/einrichtung.ts": "Plattform-Admin nach requireAdmin(): Betrieb für Kunden einrichten, Einladungslink",
+  "src/app/admin/betriebe/[id]/einrichten/page.tsx": "Plattform-Admin nach requireAdmin()",
+  "src/app/(auth)/einladung/[token]/actions.ts": "Einladungslink des Inhabers, Zugriff über Token-Hash (redeem_owner_invite)",
 };
 
 function walk(dir: string): string[] {

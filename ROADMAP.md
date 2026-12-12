@@ -37,8 +37,14 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Terminanfragen über das Widget, Bestätigung/Freigabe | ✅ |
 | Kalenderansicht im Dashboard | 🟡 Listenansicht nach Tagen; Wochenraster geplant |
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
+| Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
+| Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |
+| Einwilligung in Bewertungsanfragen direkt im Chatwidget abfragen | ✅ |
 | Interne Benachrichtigungen | ✅ |
-| E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | ⬜ Anbieter (z. B. Postmark/Brevo, EU) wählen – **Freigabe nötig** |
+| Push-Benachrichtigungen aufs Handy (Web Push, iPhone nur über Home-Bildschirm) | 🟡 umgesetzt; aktiv, sobald VAPID-Schlüssel hinterlegt sind |
+| Eingangsbestätigung per E-Mail an Endkunden nach Widget-Anfrage | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
+| Automatische Bewertungsbitte am Tag nach Auftragsabschluss (nur mit Einwilligung, abschaltbar) | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
+| E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | 🟡 umgesetzt mit Scaleway Transactional Email (Paris); aktiv, sobald Domain und Schlüssel hinterlegt sind (EMAIL.md) |
 | Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |
 
 ## Phase 4 – Monetarisierung
@@ -70,7 +76,9 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 - [ ] Supabase-Projekt in der EU-Region anlegen, Migrationen ausrollen, E-Mail-Bestätigung aktivieren
 - [ ] Supabase: MFA/TOTP aktiviert lassen; MFA-Verification-Hook `hook_mfa_verification_attempt` aktivieren (ab Teams-Plan) oder das Risiko bewusst akzeptieren
 - [ ] Ersten Plattform-Admin per SQL in `platform_admins` eintragen; er richtet beim ersten Login den zweiten Faktor ein
-- [ ] SMTP-Anbieter für Auth-E-Mails konfigurieren
+- [ ] SMTP für Auth-E-Mails in Supabase eintragen (Scaleway TEM, smtp.tem.scaleway.com, siehe EMAIL.md)
+- [ ] Scaleway-Domain verifizieren (SPF, DKIM, DMARC), `EMAIL_PROVIDER=scaleway` setzen
+- [ ] VAPID-Schlüssel für Push erzeugen und in Vercel eintragen (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`); danach nicht mehr wechseln
 - [ ] AV-Verträge: Supabase, Vercel, Stripe, LLM-Anbieter, E-Mail-Anbieter
 - [ ] Impressum, Datenschutzerklärung, AGB anwaltlich prüfen lassen
 - [ ] Stripe-Produkte/Preise anlegen, Webhook-Endpunkt registrieren

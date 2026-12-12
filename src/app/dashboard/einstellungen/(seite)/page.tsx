@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
 import { SupportForm } from "@/components/support/support-form";
-import { OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "../forms";
+import { EmailNotificationsForm, OpeningHoursForm, PasswordForm, PrivacyForm, ProfileForm } from "../forms";
+import { emailConfigured } from "@/lib/email/send";
+import { vapidPublicKey } from "@/lib/push/send";
+import { PushSettings } from "../push-settings";
 
 export const metadata: Metadata = { title: "Einstellungen" };
 
@@ -19,13 +22,15 @@ export default async function EinstellungenPage() {
   const ctx = await requireBusiness();
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const supabase = await createClient();
-  const [{ data: settings }, { data: members }, { data: activity }, { data: tickets }] = await Promise.all([
-    supabase.from("business_settings").select("opening_hours, data_retention_days, privacy_policy_url").eq("business_id", ctx.business.id).single(),
+  const [{ data: settings }, { data: members }, { data: activity }, { data: tickets }, { data: devices }] = await Promise.all([
+    supabase.from("business_settings").select("opening_hours, data_retention_days, privacy_policy_url, email_notifications, lead_confirmation_email, auto_feedback_request").eq("business_id", ctx.business.id).single(),
     supabase.from("business_members").select("role, created_at, user:users(id, full_name)").eq("business_id", ctx.business.id).order("created_at"),
     canManage
       ? supabase.from("activity_logs").select("id, action, actor_type, actor_id, created_at").eq("business_id", ctx.business.id).order("created_at", { ascending: false }).limit(30)
       : Promise.resolve({ data: [] as never[] }),
     supabase.from("support_tickets").select("id, subject, status, admin_note, created_at").eq("business_id", ctx.business.id).order("created_at", { ascending: false }).limit(10),
+    // RLS: nur die eigenen Geräte des angemeldeten Nutzers.
+    supabase.from("push_subscriptions").select("id").eq("business_id", ctx.business.id),
   ]);
   const TICKET_STATUS: Record<string, string> = { open: "Offen", in_progress: "In Bearbeitung", resolved: "Gelöst", closed: "Geschlossen" };
   const names = new Map((members ?? []).map((m) => [m.user?.id, m.user?.full_name]));
@@ -67,6 +72,28 @@ export default async function EinstellungenPage() {
             </CardContent>
           </Card>
         )}
+
+        {canManage && settings && (
+          <Card>
+            <CardHeader>
+              <CardTitle>E-Mails</CardTitle>
+              <CardDescription>Benachrichtigungen an Sie und automatische E-Mails an Ihre Kunden.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <EmailNotificationsForm settings={settings} address={ctx.business.email} configured={emailConfigured()} feedbackIncluded={ctx.can("feedback")} />
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Push-Benachrichtigungen aufs Handy</CardTitle>
+            <CardDescription>Neue Anfragen sofort als Mitteilung auf diesem Gerät, kostenlos und ohne App-Store.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PushSettings publicKey={vapidPublicKey()} devices={(devices ?? []).length} />
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>

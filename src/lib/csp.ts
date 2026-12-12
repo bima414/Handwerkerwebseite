@@ -29,6 +29,9 @@ export function buildCsp(nonce: string, options: { frameable?: boolean } = {}): 
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Service Worker nur für Push-Benachrichtigungen (public/sw.js) und das Web-App-Manifest.
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'none'",
     ...(options.frameable ? [] : ["frame-ancestors 'none'"]),

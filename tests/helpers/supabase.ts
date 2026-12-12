@@ -17,6 +17,7 @@ export function anonClient(): SupabaseClient<Database> {
 }
 
 export type TestTenant = {
+  website: string;
   userId: string;
   email: string;
   password: string;
@@ -25,8 +26,11 @@ export type TestTenant = {
   client: SupabaseClient<Database>;
 };
 
-/** Legt einen bestätigten Nutzer an, meldet ihn an und erstellt seinen Betrieb über die RPC. */
-export async function createTenant(label: string): Promise<TestTenant> {
+/**
+ * Legt einen bestätigten Nutzer an, meldet ihn an und erstellt seinen Betrieb über die RPC.
+ * Standard: Betrieb wird wie durch den Plattformbetreiber freigeschaltet. Mit { approve: false } bleibt er wartend.
+ */
+export async function createTenant(label: string, options: { approve?: boolean; trial?: boolean; website?: string } = {}): Promise<TestTenant> {
   const admin = adminClient();
   const email = `test-${label}-${randomUUID().slice(0, 8)}@example.test`;
   const password = `Test-${randomUUID()}-1`;
@@ -51,11 +55,24 @@ export async function createTenant(label: string): Promise<TestTenant> {
     p_street: "Teststraße 1",
     p_postal_code: "10115",
     p_city: "Berlin",
+    p_website: options.website ?? `https://${label}-${randomUUID().slice(0, 8)}.example.test`,
   });
   if (rpcError || !businessId) throw rpcError ?? new Error("create_business failed");
 
-  const { data: biz } = await admin.from("businesses").select("public_id").eq("id", businessId).single();
-  return { userId: created.user.id, email, password, businessId, publicId: biz!.public_id, client };
+  if (options.approve !== false) {
+    const { error: approveError } = await admin.rpc("approve_business", { p_business_id: businessId, p_admin: created.user.id });
+    if (approveError) throw approveError;
+    // Standard: Testphase läuft, als hätte der Betrieb eine Karte hinterlegt (ohne Sperrliste).
+    if (options.trial !== false) {
+      await admin
+        .from("subscriptions")
+        .update({ card_verified_at: new Date().toISOString(), trial_ends_at: new Date(Date.now() + 14 * 86400_000).toISOString() })
+        .eq("business_id", businessId);
+    }
+  }
+
+  const { data: biz } = await admin.from("businesses").select("public_id, website").eq("id", businessId).single();
+  return { userId: created.user.id, email, password, businessId, publicId: biz!.public_id, client, website: biz!.website! };
 }
 
 export async function deleteTenant(t: TestTenant | undefined) {

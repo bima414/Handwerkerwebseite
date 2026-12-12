@@ -4,6 +4,7 @@ export type NavItem = { href: string; label: string; icon: string; feature?: Fea
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Übersicht", icon: "layout" },
+  { href: "/dashboard/bericht", label: "Monatsbericht", icon: "chart" },
   { href: "/dashboard/ki-mitarbeiter", label: "KI-Mitarbeiter", icon: "bot" },
   { href: "/dashboard/anfragen", label: "Kundenanfragen", icon: "inbox" },
   { href: "/dashboard/kunden", label: "Kunden", icon: "users" },

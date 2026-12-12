@@ -1,13 +1,27 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireBusiness } from "@/lib/auth/dal";
+import { requireBusiness, requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { randomToken, sha256 } from "@/lib/security";
 import { serverEnv } from "@/lib/env";
 import { logActivity } from "@/lib/audit";
+import { canEmailFeedbackRequest, feedbackMailto, googleReviewUrlSchema } from "@/lib/reviews";
+import { emailConfigured } from "@/lib/email/send";
+import { sendFeedbackEmail } from "@/lib/email/outbox";
+import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
+import { z } from "@/lib/zod";
 
-export type FeedbackLinkState = { link?: string; error?: string };
+export type FeedbackLinkState = {
+  link?: string;
+  mailto?: string;
+  consentMissing?: boolean;
+  /** Adresse, an die die Bewertungsbitte über den Versanddienst gegangen ist. */
+  emailedTo?: string;
+  /** Versand war gewünscht, ist aber fehlgeschlagen. Der Link bleibt nutzbar. */
+  emailError?: string;
+  error?: string;
+};
 
 /** Erzeugt einen einmaligen Feedback-Link für eine abgeschlossene Anfrage. */
 export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: FormData): Promise<FeedbackLinkState> {
@@ -20,15 +34,47 @@ export async function createFeedbackRequest(_prev: FeedbackLinkState, formData: 
   if (!lead || lead.status !== "completed") return { error: "Feedback kann nur für abgeschlossene Aufträge angefragt werden." };
 
   const token = randomToken();
-  const { error } = await supabase.from("feedback").insert({
+  const { data: created, error } = await supabase.from("feedback").insert({
     business_id: ctx.business.id,
     lead_id: lead.id,
     customer_id: lead.customer_id,
     token_hash: sha256(token),
     created_by: ctx.userId,
-  });
-  if (error) return { error: "Feedbackanfrage konnte nicht erstellt werden." };
+  }).select("id").single();
+  if (error || !created) return { error: "Feedbackanfrage konnte nicht erstellt werden." };
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "feedback.requested", entityType: "lead", entityId: lead.id });
   revalidatePath(`/dashboard/anfragen/${lead.id}`);
-  return { link: `${serverEnv.appUrl}/feedback/${token}` };
+  const link = `${serverEnv.appUrl}/feedback/${token}`;
+
+  // E-Mail-Vorlage nur, wenn der Kunde in Bewertungsanfragen per E-Mail eingewilligt hat (BGH VI ZR 225/17).
+  const { data: customer } = lead.customer_id
+    ? await supabase.from("customers").select("email, feedback_consent_at").eq("id", lead.customer_id).eq("business_id", ctx.business.id).maybeSingle()
+    : { data: null };
+  if (canEmailFeedbackRequest(customer)) {
+    const to = customer!.email!;
+    if (formData.get("delivery") === "email" && emailConfigured()) {
+      const sent = await sendFeedbackEmail({ businessId: ctx.business.id, feedbackId: created.id, to, businessName: ctx.business.name, replyTo: ctx.business.email, link });
+      await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: sent.ok ? "feedback.emailed" : "feedback.email_failed", entityType: "lead", entityId: lead.id });
+      return sent.ok ? { link, emailedTo: to } : { link, mailto: feedbackMailto({ to, businessName: ctx.business.name, link }), emailError: "Die E-Mail konnte nicht versendet werden. Bitte geben Sie den Link selbst weiter." };
+    }
+    return { link, mailto: feedbackMailto({ to, businessName: ctx.business.name, link }) };
+  }
+  return { link, consentMissing: true };
+}
+
+/** Bewertungslink aus dem Google-Unternehmensprofil speichern (nur Inhaber/Administratoren). */
+export async function saveGoogleReviewUrl(_prev: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await requireBusiness();
+  requireRole(ctx, ["owner", "admin"]);
+  const parsed = z.object({ google_review_url: googleReviewUrlSchema }).safeParse(formToObject(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("business_settings")
+    .update({ google_review_url: parsed.data.google_review_url })
+    .eq("business_id", ctx.business.id);
+  if (error) return { error: "Speichern fehlgeschlagen." };
+  await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "settings.google_review_url", entityType: "business", entityId: ctx.business.id });
+  revalidatePath("/dashboard/feedback");
+  return { ok: true, message: parsed.data.google_review_url ? "Google-Bewertungslink gespeichert." : "Google-Bewertungslink entfernt." };
 }
