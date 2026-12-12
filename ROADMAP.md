@@ -35,7 +35,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Verfügbarkeitsberechnung (Arbeitszeiten, Urlaub, Feiertage, Puffer, Zeitzone) | ✅ |
 | Terminanfragen über das Widget, Bestätigung/Freigabe | ✅ |
-| Kalenderansicht im Dashboard | 🟡 Listenansicht nach Tagen; Wochenraster geplant |
+| Kalenderansicht im Dashboard | ✅ Wochenansicht (Termine, Anfragen, Abwesenheiten, Arbeitszeiten, Feiertage) plus Liste |
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
 | Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
 | Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |

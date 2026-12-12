@@ -13,10 +13,13 @@ import { formatInTimeZone } from "date-fns-tz";
 import { setAppointmentStatus, deleteTimeOff, disconnectGoogleCalendar } from "../actions";
 import { googleCalendarConfigured } from "@/lib/integrations/google-calendar";
 import { AppointmentForm, RulesForm, TimeOffForm } from "../forms";
+import { WeekCalendar } from "@/components/dashboard/week-calendar";
+import { mondayOf, shiftDate, weekDays } from "@/lib/scheduling/week";
+import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
 
 export const metadata: Metadata = { title: "Termine" };
 
-type Search = Promise<{ anfrage?: string; ansicht?: string; google?: string }>;
+type Search = Promise<{ anfrage?: string; ansicht?: string; google?: string; woche?: string }>;
 
 const GOOGLE_MESSAGES: Record<string, { text: string; ok: boolean }> = {
   verbunden: { ok: true, text: "Google Kalender ist verbunden. Belegte Zeiten aus Google bietet die KI nicht mehr an, bestätigte Termine erscheinen in Ihrem Kalender." },
@@ -54,8 +57,12 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
       </>
     );
   }
-  const { anfrage, ansicht, google: googleResult } = await searchParams;
-  const past = ansicht === "erledigt";
+  const { anfrage, ansicht, google: googleResult, woche } = await searchParams;
+  const view: "week" | "list" | "past" = ansicht === "erledigt" ? "past" : ansicht === "liste" ? "list" : "week";
+  const past = view === "past";
+  const monday = mondayOf(woche, TIMEZONE);
+  const [weekStart] = weekDays(monday, TIMEZONE);
+  const weekEnd = weekDays(shiftDate(monday, 7), TIMEZONE)[0].start;
   const canManage = ctx.role === "owner" || ctx.role === "admin";
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
@@ -67,7 +74,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
   query = past
     ? query.lt("starts_at", nowIso).order("starts_at", { ascending: false })
     : query.gte("ends_at", nowIso).in("status", ["requested", "confirmed"]).order("starts_at", { ascending: true });
-  const [{ data: appointments }, { data: settings }, { data: timeOff }, { data: lead }, { data: google }] = await Promise.all([
+  const [{ data: appointments }, { data: settings }, { data: timeOff }, { data: lead }, { data: google }, { data: weekAppointments }, { data: weekTimeOff }] = await Promise.all([
     query.limit(200),
     supabase.from("business_settings").select("*").eq("business_id", ctx.business.id).single(),
     supabase.from("time_off").select("id, starts_at, ends_at, reason").eq("business_id", ctx.business.id).gte("ends_at", nowIso).order("starts_at"),
@@ -75,6 +82,25 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
       ? supabase.from("leads").select("id, concern, customer_name").eq("id", anfrage).eq("business_id", ctx.business.id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("integrations").select("status, connected_at, last_error, metadata").eq("business_id", ctx.business.id).eq("provider", "google_calendar").maybeSingle(),
+    view === "week"
+      ? supabase
+          .from("appointments")
+          .select("id, title, starts_at, ends_at, status, lead:leads(customer_name)")
+          .eq("business_id", ctx.business.id)
+          .in("status", ["requested", "confirmed", "completed"])
+          .lt("starts_at", weekEnd.toISOString())
+          .gt("ends_at", weekStart.start.toISOString())
+          .order("starts_at")
+          .limit(500)
+      : Promise.resolve({ data: null }),
+    view === "week"
+      ? supabase
+          .from("time_off")
+          .select("id, starts_at, ends_at, reason")
+          .eq("business_id", ctx.business.id)
+          .lt("starts_at", weekEnd.toISOString())
+          .gt("ends_at", weekStart.start.toISOString())
+      : Promise.resolve({ data: null }),
   ]);
 
   const groups = new Map<string, NonNullable<typeof appointments>>();
@@ -96,7 +122,10 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
         description="Alle Zeiten in deutscher Zeit (Europe/Berlin). Überschneidungen inkl. Pufferzeit verhindert die Datenbank."
         actions={
           <div className="flex rounded-lg border p-0.5 text-sm">
-            <Link href="/dashboard/termine" className={`rounded-md px-3 py-1 ${!past ? "bg-secondary font-medium" : ""}`}>
+            <Link href="/dashboard/termine" className={`rounded-md px-3 py-1 ${view === "week" ? "bg-secondary font-medium" : ""}`}>
+              Woche
+            </Link>
+            <Link href="/dashboard/termine?ansicht=liste" className={`rounded-md px-3 py-1 ${view === "list" ? "bg-secondary font-medium" : ""}`}>
               Anstehend
             </Link>
             <Link href="/dashboard/termine?ansicht=erledigt" className={`rounded-md px-3 py-1 ${past ? "bg-secondary font-medium" : ""}`}>
@@ -105,14 +134,39 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
           </div>
         }
       />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* Wochenansicht über die volle Breite, die Formulare darunter; Listen mit Seitenspalte. */}
+      <div className={view === "week" ? "space-y-6" : "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"}>
         <div className="space-y-6">
           {!past && requested > 0 && (
             <p className="rounded-lg bg-warning-soft px-4 py-3 text-sm text-warning">
               {requested === 1 ? "1 Terminwunsch wartet" : `${requested} Terminwünsche warten`} auf Ihre Bestätigung.
+              {view === "week" && (
+                <>
+                  {" "}
+                  <Link href="/dashboard/termine?ansicht=liste" className="font-medium underline underline-offset-2">
+                    Jetzt ansehen
+                  </Link>
+                </>
+              )}
             </p>
           )}
-          {groups.size === 0 ? (
+          {view === "week" ? (
+            <WeekCalendar
+              monday={monday}
+              timezone={settings?.timezone ?? TIMEZONE}
+              opening={parseOpeningHours(settings?.opening_hours)}
+              holidayState={settings?.holiday_state ?? ""}
+              appointments={(weekAppointments ?? []).map((a) => ({
+                id: a.id,
+                title: a.title,
+                starts_at: a.starts_at,
+                ends_at: a.ends_at,
+                status: a.status,
+                customer: a.lead?.customer_name ?? null,
+              }))}
+              timeOff={(weekTimeOff ?? []).map((t) => ({ ...t, reason: t.reason ?? "" }))}
+            />
+          ) : groups.size === 0 ? (
             <EmptyState icon={<CalendarDays />} title={past ? "Keine vergangenen Termine" : "Keine anstehenden Termine"}>
               {!past && "Terminwünsche aus dem Website-Chat und manuell eingetragene Termine erscheinen hier."}
             </EmptyState>
@@ -122,7 +176,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
                 <h2 className="mb-2 text-sm font-semibold text-muted-foreground">{formatWeekday(items[0].starts_at)}</h2>
                 <div className="space-y-2">
                   {items.map((a) => (
-                    <Card key={a.id} className="py-4">
+                    <Card key={a.id} id={`termin-${a.id}`} className="scroll-mt-20 py-4 target:ring-2 target:ring-ring">
                       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
@@ -159,14 +213,14 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
               </section>
             ))
           )}
-          {!past && (
+          {view === "list" && (
             <p className="text-xs text-muted-foreground">
               Hinweis: Bestätigungen und Absagen werden hier gespeichert. Eine automatische Benachrichtigung des Kunden per E-Mail/SMS ist noch nicht eingerichtet – bitte informieren Sie den Kunden selbst.
             </p>
           )}
         </div>
 
-        <div className="space-y-6">
+        <div className={view === "week" ? "grid grid-cols-1 items-start gap-6 lg:grid-cols-2 2xl:grid-cols-4" : "space-y-6"}>
           <Card>
             <CardHeader>
               <CardTitle>Termin eintragen</CardTitle>
