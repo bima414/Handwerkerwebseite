@@ -54,7 +54,10 @@ export function FunnelCard({ period, widget, other }: { period: FunnelPeriod; wi
           />
         </div>
         <p className="text-sm text-muted-foreground">
-          Zum Vergleich, andere Quellen (Telefon, E-Mail, manuell): {other.leads} Anfragen, {other.won} Aufträge, {formatEuro(other.revenue_cents)}.
+          Zum Vergleich, andere Quellen (Telefon, E-Mail, manuell): {other.leads} Anfragen, {other.won} Aufträge, {formatEuro(other.revenue_cents)}.{" "}
+          <Link href="/dashboard/bericht" className="font-medium text-foreground underline">
+            Monatsbericht mit Anfragen außerhalb der Arbeitszeit
+          </Link>
         </p>
         <p className="text-xs text-muted-foreground">
           Als Auftrag zählt eine Anfrage, wenn sie abgeschlossen ist, ein Angebot angenommen wurde, eine Rechnung freigegeben ist oder ein
