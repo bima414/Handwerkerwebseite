@@ -24,3 +24,10 @@ export const registerSchema = z.object({
 });
 
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Einrichtung durch den Plattformbetreiber: Stammdaten wie bei der Registrierung, ohne Passwort und AGB-Haken. */
+export const adminSetupSchema = registerSchema.omit({ password: true, terms: true }).extend({
+  trial_without_card: z.enum(["on"]).optional(),
+});
+
+export type AdminSetupInput = z.infer<typeof adminSetupSchema>;
