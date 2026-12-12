@@ -7,7 +7,7 @@ import { z } from "@/lib/zod";
  * (kein Name, kein Anliegen), nur die Art des Ereignisses. Die Details stehen im Dashboard.
  */
 
-/** Muss mit dem Check in der Migration 20261211000100 übereinstimmen: nur die Push-Dienste der Browser. */
+/** Muss mit dem Check in der Migration 20261212000200 übereinstimmen: nur die Push-Dienste der Browser. */
 export const PUSH_ENDPOINT_RE =
   /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)\//;
 

@@ -30,9 +30,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="flex min-h-screen bg-muted">
-      <SidebarNav lockedFeatures={locked} badges={{ "/dashboard/anfragen": newLeads ?? 0 }} />
+      <div className="contents print:hidden">
+        <SidebarNav lockedFeatures={locked} badges={{ "/dashboard/anfragen": newLeads ?? 0 }} />
+      </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 print:hidden z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
           <MobileNav lockedFeatures={locked} badges={{ "/dashboard/anfragen": newLeads ?? 0 }} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{ctx.business.name}</p>
