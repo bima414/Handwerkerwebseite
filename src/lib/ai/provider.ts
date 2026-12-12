@@ -36,9 +36,9 @@ export function toAnthropicMessages(history: ChatTurn[]): Anthropic.Beta.BetaMes
 class AnthropicProvider implements LLMProvider {
   readonly name = "anthropic";
   private client: Anthropic;
-  constructor(readonly model: string, apiKey: string) {
-    // Kurzer Timeout: Website-Besucher warten nicht minutenlang.
-    this.client = new Anthropic({ apiKey, timeout: 45_000, maxRetries: 1 });
+  constructor(readonly model: string, apiKey: string, timeoutMs = 45_000, maxRetries = 1) {
+    // Kurzer Timeout: Website-Besucher warten nicht minutenlang. Am Telefon noch kürzer (Twilio wartet 15 Sekunden).
+    this.client = new Anthropic({ apiKey, timeout: timeoutMs, maxRetries });
   }
 
   async generate(system: string, history: ChatTurn[]): Promise<GenerateResult> {
@@ -76,10 +76,10 @@ class AnthropicProvider implements LLMProvider {
 }
 
 /** Liefert den konfigurierten Anbieter oder null, wenn keine KI eingerichtet ist. */
-export function getProvider(): LLMProvider | null {
+export function getProvider(opts: { timeoutMs?: number; maxRetries?: number } = {}): LLMProvider | null {
   const provider = process.env.AI_PROVIDER ?? "disabled";
   if (provider === "anthropic" && process.env.ANTHROPIC_API_KEY) {
-    return new AnthropicProvider(process.env.AI_MODEL || "claude-opus-5-5", process.env.ANTHROPIC_API_KEY);
+    return new AnthropicProvider(process.env.AI_MODEL || "claude-opus-5-5", process.env.ANTHROPIC_API_KEY, opts.timeoutMs, opts.maxRetries);
   }
   return null;
 }

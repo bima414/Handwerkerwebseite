@@ -61,6 +61,7 @@ export function detectComplaint(text: string): boolean {
 export function emergencyReply(
   k: Pick<BusinessKnowledge, "emergencyInfo" | "phone" | "businessName" | "industry">,
   customerText = "",
+  channel: "widget" | "phone" | "whatsapp" = "widget",
 ): string {
   const parts = ["Bitte bringen Sie sich und andere zuerst in Sicherheit. Bei Gefahr für Leib und Leben, Brand oder Rauch rufen Sie sofort den Notruf 112."];
   if (GAS_RE.test(customerText)) {
@@ -73,12 +74,23 @@ export function emergencyReply(
     parts.push(industryRules(k.industry).emergencyStep);
   }
   if (k.emergencyInfo.trim()) parts.push(k.emergencyInfo.trim());
-  else if (k.phone) parts.push(`Sie erreichen ${k.businessName} telefonisch unter ${k.phone}.`);
+  // Am Telefon hat der Anrufer genau diese Nummer gerade gewählt und wurde umgeleitet: nicht erneut nennen.
+  else if (k.phone && channel !== "phone") parts.push(`Sie erreichen ${k.businessName} telefonisch unter ${k.phone}.`);
   parts.push("Ich habe Ihr Anliegen als dringend an unser Team weitergegeben.");
   return parts.join(" ");
 }
 
-export function complaintReply(k: Pick<BusinessKnowledge, "phone">): string {
+export function complaintReply(k: Pick<BusinessKnowledge, "phone">, channel: "widget" | "phone" | "whatsapp" = "widget"): string {
+  if (channel === "phone") {
+    return "Das tut mir leid. Ihr Anliegen soll ein Mitarbeiter persönlich bearbeiten. Ich habe es an das Team weitergegeben, es ruft Sie zurück. Wie ist Ihr Name?";
+  }
+  if (channel === "whatsapp") {
+    return (
+      "Das tut mir leid. Ihr Anliegen soll ein Mitarbeiter persönlich bearbeiten. Ich habe es an das Team weitergegeben, " +
+      "es meldet sich bei Ihnen. Wie ist Ihr Name?" +
+      (k.phone ? ` Sie können uns auch direkt unter ${k.phone} anrufen.` : "")
+    );
+  }
   return (
     "Das tut mir leid. Ihr Anliegen ist uns wichtig und soll von einem Mitarbeiter persönlich bearbeitet werden. " +
     "Ich habe es an unser Team weitergeleitet. Wenn Sie mir Ihren Namen und Ihre Telefonnummer oder E-Mail-Adresse nennen, " +

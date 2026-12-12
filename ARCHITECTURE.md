@@ -153,6 +153,16 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
   Betriebs. Kontaktdaten werden aus dem Verlauf nicht zusätzlich übermittelt. Jede Anfrage wird in
   `ai_usage` (Tokens, Modell, Ergebnis) ohne Inhalte protokolliert.
 
+### Telefon und WhatsApp
+
+Derselbe KI-Mitarbeiter arbeitet auch am Telefon (Twilio, `/api/telefon/twilio`) und per WhatsApp (Meta Cloud API,
+`/api/whatsapp/meta`). Beide sind über `PHONE_PROVIDER` und `WHATSAPP_PROVIDER` standardmäßig aus. Die Nummer bestimmt
+den Betrieb (`channel_numbers`, nur vom Plattform-Admin gepflegt). Webhooks werden per Signatur geprüft; die Serverlogik
+(`src/lib/channels/service.ts`) nutzt nur die Datenbankfunktionen `channel_*` und `widget_*`. Eine Telefon- oder
+WhatsApp-Unterhaltung trägt als `access_token_hash` einen HMAC mit Server-Geheimnis und ist über die Widget-API nicht
+erreichbar. Der Prompt bekommt Kanalregeln (kurz und vorlesbar am Telefon, keine Frage nach der bekannten Nummer).
+Ohne KI läuft ein fester Aufnahme-Ablauf. Details, Kosten und offene Rechtsfragen: `TELEFON-WHATSAPP.md`.
+
 ## 6. Chatwidget
 
 * `public/widget.js`: Vanilla-JS, kein Framework, rendert in **Shadow DOM** (keine CSS-Konflikte mit

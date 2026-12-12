@@ -15,6 +15,7 @@ const ALLOWED: Record<string, string> = {
   "src/lib/audit.ts": "System- und Fehlerprotokoll",
   "src/lib/auth/recovery-codes.ts": "MFA-Wiederherstellungscodes (nur Service-Role) und Entfernen von Faktoren",
   "src/lib/widget/service.ts": "Öffentliches Widget, nur über die Datenbankfunktionen widget_* (siehe Test unten)",
+  "src/lib/channels/service.ts": "Telefon und WhatsApp, nur über die Datenbankfunktionen widget_* und channel_* (siehe Test unten)",
   "src/app/feedback/[token]/page.tsx": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",
   "src/app/feedback/[token]/actions.ts": "Öffentlicher Feedback-Link, Zugriff über Token-Hash",
   "src/app/api/stripe/webhook/route.ts": "Signierte Stripe-Events",
@@ -82,5 +83,25 @@ describe("Widget-Serverlogik", () => {
     expect(literalRpc.filter((c) => !/["'`]widget_/.test(c))).toEqual([]);
     // Der einzige rpc-Aufruf ist typisiert auf widget_*-Funktionen beschränkt.
     expect(source).toMatch(/type WidgetFn = Extract<keyof Functions, `widget_\$\{string\}`>/);
+  });
+});
+
+describe("Serverlogik für Telefon und WhatsApp", () => {
+  const source = readFileSync(path.join(SRC, "lib/channels/service.ts"), "utf8");
+
+  it("greift nie direkt auf Tabellen zu", () => {
+    expect(source.match(/\.from\(\s*["'`]/g) ?? []).toEqual([]);
+  });
+
+  it("ruft nur Datenbankfunktionen mit Präfix widget_ oder channel_ auf", () => {
+    const literalRpc = source.match(/\.rpc\(\s*["'`][^"'`]*/g) ?? [];
+    expect(literalRpc.filter((c) => !/["'`](widget|channel)_/.test(c))).toEqual([]);
+    expect(source).toMatch(/type ChannelFn = Extract<keyof Functions, `widget_\$\{string\}` \| `channel_\$\{string\}`>/);
+  });
+
+  it("die übrigen Kanal-Dateien nutzen den Service-Role-Client nicht selbst", () => {
+    for (const f of ["lib/channels/whatsapp.ts", "lib/channels/config.ts", "lib/channels/meta.ts", "lib/channels/twilio.ts", "app/api/telefon/twilio/route.ts", "app/api/whatsapp/meta/route.ts"]) {
+      expect(PATTERN.test(readFileSync(path.join(SRC, f), "utf8")), f).toBe(false);
+    }
   });
 });

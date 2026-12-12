@@ -131,3 +131,61 @@ export async function closeContactRequest(formData: FormData) {
   await logSystemActivity({ actorId: admin.id, actorType: "admin", action: "admin.contact_done", entityType: "contact_request", entityId: id });
   revalidatePath("/admin/support");
 }
+
+const channelNumberSchema = z
+  .object({
+    business_id: uuid,
+    channel: z.enum(["phone", "whatsapp"]),
+    external_id: z.string().trim().max(64),
+    display_number: z.string().trim().max(50).default(""),
+  })
+  .superRefine((v, ctx) => {
+    if (v.channel === "phone" && !/^\+[1-9]\d{5,14}$/.test(v.external_id)) {
+      ctx.addIssue({ code: "custom", path: ["external_id"], message: "Twilio-Nummer im Format +49301234567 eintragen." });
+    }
+    if (v.channel === "whatsapp" && !/^\d{5,64}$/.test(v.external_id)) {
+      ctx.addIssue({ code: "custom", path: ["external_id"], message: "Die Phone-Number-ID aus dem WhatsApp Manager besteht nur aus Ziffern." });
+    }
+  });
+
+/** Telefon- oder WhatsApp-Nummer einem Betrieb zuordnen (Einrichtung durch den Plattform-Betreiber). */
+export async function addChannelNumber(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const parsed = channelNumberSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
+  const d = parsed.data;
+  const { data, error } = await createServiceClient()
+    .from("channel_numbers")
+    .insert({
+      business_id: d.business_id,
+      channel: d.channel,
+      provider: d.channel === "phone" ? "twilio" : "meta",
+      external_id: d.external_id,
+      display_number: d.display_number || (d.channel === "phone" ? d.external_id : ""),
+    })
+    .select("id")
+    .single();
+  if (error) return { error: error.code === "23505" ? "Diese Nummer ist bereits einem Betrieb zugeordnet." : "Speichern fehlgeschlagen." };
+  await logSystemActivity({ businessId: d.business_id, actorId: admin.id, actorType: "admin", action: "admin.channel_number_added", entityType: "channel_number", entityId: data.id, metadata: { channel: d.channel } });
+  revalidatePath(`/admin/betriebe/${d.business_id}`);
+  return { ok: true, message: "Nummer zugeordnet." };
+}
+
+export async function toggleChannelNumber(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.parse(formData.get("id"));
+  const active = formData.get("active") === "true";
+  const { data } = await createServiceClient().from("channel_numbers").update({ is_active: active }).eq("id", id).select("business_id").single();
+  if (!data) return;
+  await logSystemActivity({ businessId: data.business_id, actorId: admin.id, actorType: "admin", action: active ? "admin.channel_number_enabled" : "admin.channel_number_disabled", entityType: "channel_number", entityId: id });
+  revalidatePath(`/admin/betriebe/${data.business_id}`);
+}
+
+export async function deleteChannelNumber(formData: FormData) {
+  const admin = await requireAdmin();
+  const id = uuid.parse(formData.get("id"));
+  const { data } = await createServiceClient().from("channel_numbers").delete().eq("id", id).select("business_id").single();
+  if (!data) return;
+  await logSystemActivity({ businessId: data.business_id, actorId: admin.id, actorType: "admin", action: "admin.channel_number_deleted", entityType: "channel_number", entityId: id });
+  revalidatePath(`/admin/betriebe/${data.business_id}`);
+}
