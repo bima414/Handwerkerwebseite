@@ -26,6 +26,8 @@ export default async function AssistantPage() {
   if (!settings) return null;
   const aiConfigured = integrations.aiConfigured();
   const embed = `<script\n  src="${serverEnv.appUrl}/widget.js"\n  data-business-id="${ctx.business.public_id}"\n  async>\n</script>`;
+  const buttonCode = `<a href="#chat" data-handwerkai-open>Anfrage stellen</a>`;
+  const chatLink = ctx.business.website ? `${ctx.business.website.replace(/#.*$/, "")}#chat` : null;
 
   return (
     <>
@@ -147,6 +149,23 @@ export default async function AssistantPage() {
               <p className="text-xs text-muted-foreground">
                 Die ID <code className="rounded bg-muted px-1">{ctx.business.public_id}</code> ist öffentlich und kein Passwort.
               </p>
+              <div className="grid gap-2 text-sm">
+                <p className="font-medium">Eigener Knopf auf Ihrer Webseite</p>
+                <p className="text-muted-foreground">Jeder Knopf oder Link mit diesem Merkmal öffnet den Chat:</p>
+                <EmbedCode code={buttonCode} />
+              </div>
+              <div className="grid gap-2 text-sm" id="google">
+                <p className="font-medium">Mit Ihrem Google-Unternehmensprofil verknüpfen</p>
+                <p className="text-muted-foreground">
+                  Viele Kunden finden Handwerker über Google Maps. Dieser Link öffnet Ihre Webseite mit offenem Chat und eignet sich als Terminlink im Profil:
+                </p>
+                {chatLink ? <EmbedCode code={chatLink} /> : <p className="text-warning">Bitte zuerst unter Einstellungen Ihre Website eintragen.</p>}
+                <ol className="ml-5 list-decimal space-y-1 text-muted-foreground">
+                  <li>Google Maps oder die Google-Suche mit dem Konto öffnen, das Ihr Unternehmensprofil verwaltet, und „Profil bearbeiten“ wählen.</li>
+                  <li>Unter „Buchungen“ bzw. „Termin vereinbaren“ auf „Link hinzufügen“ tippen, den Link einfügen und speichern.</li>
+                  <li>Google prüft die Änderung, bis sie sichtbar ist, kann es einige Tage dauern.</li>
+                </ol>
+              </div>
               {canEdit && (
                 <WidgetForm
                   values={{
