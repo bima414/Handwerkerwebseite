@@ -10,6 +10,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   // Bewusst ohne cacheComponents: Mandantendaten werden nie serverseitig zwischengespeichert (siehe ARCHITECTURE.md, ADR 1).
   poweredByHeader: false,
+  // web-push nutzt Node-Krypto und -HTTPS direkt; nicht bündeln.
+  serverExternalPackages: ["web-push"],
   turbopack: {
     rules: {
       "*.css": {
@@ -24,6 +26,14 @@ const nextConfig: NextConfig = {
         // Grundschutz für jede Antwort (Seiten, API, statische Dateien, Widget).
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        // Service Worker: immer die aktuelle Fassung laden, nie aus dem Cache.
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
       },
       {
         // App-Seiten dürfen nicht in fremde Seiten eingebettet werden (Clickjacking-Schutz).

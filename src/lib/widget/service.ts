@@ -1,5 +1,5 @@
 import "server-only";
-import { scheduleEmailOutbox } from "@/lib/email/outbox";
+import { scheduleNotificationDelivery } from "@/lib/notify";
 import { createServiceClient } from "@/lib/supabase/service";
 import { hasFeature, isSubscriptionUsable } from "@/lib/billing/features";
 import { formatOpeningHours, parseOpeningHours } from "@/lib/scheduling/opening-hours";
@@ -58,7 +58,7 @@ async function call<F extends WidgetFn>(fn: F, args: Functions[F]["Args"]): Prom
     throw Object.assign(new Error(`${fn}: ${error.message}`), { code: error.code });
   }
   // Diese Funktionen legen Benachrichtigungen an; der Trigger stellt die E-Mail in die Warteschlange.
-  if (NOTIFYING.has(fn)) scheduleEmailOutbox();
+  if (NOTIFYING.has(fn)) scheduleNotificationDelivery();
   return data as Functions[F]["Returns"];
 }
 

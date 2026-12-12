@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { scheduleEmailOutbox } from "@/lib/email/outbox";
+import { scheduleNotificationDelivery } from "@/lib/notify";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/billing/stripe";
 import { syncSubscription } from "@/lib/billing/sync";
@@ -70,7 +70,7 @@ async function handleEvent(stripe: Stripe, event: Stripe.Event) {
           body: status === "canceled" ? "Einige Funktionen stehen nicht mehr zur Verfügung." : "Bitte prüfen Sie Ihre Zahlungsmethode im Kundenportal.",
           link: "/dashboard/abonnement",
         });
-        scheduleEmailOutbox();
+        scheduleNotificationDelivery();
       }
       return;
     }
@@ -100,6 +100,6 @@ async function handleTrialCard(stripe: Stripe, session: Stripe.Checkout.Session)
   if (intent.status !== "succeeded" || !fingerprint) throw new Error("Karte nicht bestätigt");
   const { data: result, error } = await db.rpc("start_trial", { p_business_id: businessId, p_card_hash: sha256(`card:${fingerprint}`) });
   if (error) throw error;
-  scheduleEmailOutbox();
+  scheduleNotificationDelivery();
   await logSystemActivity({ businessId, actorType: "system", action: "trial.card_checked", entityType: "subscription", metadata: { result } });
 }

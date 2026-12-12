@@ -47,6 +47,10 @@ export default defineConfig({
         SCW_PROJECT_ID: "e2e-project",
         SCW_TEM_API_URL: E2E_MAIL_URL,
         EMAIL_FROM: "noreply@mail.example.de",
+        // Nur für Tests erzeugtes Schlüsselpaar (kein Geheimnis, nie produktiv verwenden)
+        VAPID_PUBLIC_KEY: "BGFJ59WQEo6AXaRZBC0KSd_NsU37tq4g9Rge_ShGBjJsv7Fn-lilp9EzsWq736VoJ8J2xKt4Tbw50RMptcHk9Oc",
+        VAPID_PRIVATE_KEY: "8iibliDxsSbybx5Km6QhfAliecKc4XBHv5uBF48W3FU",
+        VAPID_SUBJECT: "mailto:test@example.de",
       },
     },
   ],
