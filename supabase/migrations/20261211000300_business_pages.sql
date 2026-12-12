@@ -89,9 +89,10 @@ as $$
       where sv.business_id = b.id and sv.is_active
     ), '[]'::jsonb),
     'subscription', (
-      -- Nur was isSubscriptionUsable/hasFeature brauchen; keine Stripe-IDs.
+      -- Nur was isSubscriptionUsable/hasFeature brauchen; die Stripe-ID selbst verlässt die Datenbank nicht.
       select jsonb_build_object(
-        'status', sub.status, 'trial_ends_at', sub.trial_ends_at,
+        'status', sub.status, 'trial_ends_at', sub.trial_ends_at, 'card_verified_at', sub.card_verified_at,
+        'stripe_subscription_id', case when sub.stripe_subscription_id is null then null else 'vorhanden' end,
         'plan', case when pl.id is null then null else jsonb_build_object('features', pl.features) end
       )
       from public.subscriptions sub

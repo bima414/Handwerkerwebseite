@@ -20,7 +20,6 @@ const profileSchema = z.object({
   street: requiredText("Straße und Hausnummer"),
   postal_code: z.string().trim().regex(/^[0-9]{5}$/, "Bitte eine fünfstellige Postleitzahl angeben."),
   city: requiredText("Ort", 100),
-  website: urlSchema,
 });
 
 export async function updateProfile(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -31,7 +30,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   const supabase = await createClient();
   const { error } = await supabase
     .from("businesses")
-    .update({ ...parsed.data, website: parsed.data.website ?? null })
+    .update(parsed.data)
     .eq("id", ctx.business.id);
   if (error) return { error: "Speichern fehlgeschlagen." };
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "business.updated", entityType: "business", entityId: ctx.business.id });

@@ -39,7 +39,7 @@ export function isSameOrigin(req: NextRequest): boolean {
 /** Löst den Betrieb auf und prüft die optionale Origin-Allowlist (gilt nicht für die eigene Betriebsseite). */
 export async function businessFor(req: NextRequest, publicId: string): Promise<WidgetBusiness> {
   const wb = await resolveBusiness(publicId);
-  if (!isSameOrigin(req) && !isOriginAllowed(wb.settings, req.headers.get("origin"))) {
+  if (!isSameOrigin(req) && !isOriginAllowed(wb.settings, req.headers.get("origin"), wb.business.website_domain)) {
     throw new WidgetError(403, "origin", "Dieser Chat ist für diese Webseite nicht freigegeben.");
   }
   return wb;

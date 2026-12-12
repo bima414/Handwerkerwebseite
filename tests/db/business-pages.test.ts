@@ -90,10 +90,22 @@ describe("Betriebsseite", () => {
     expect(text).not.toContain("Geheimer Kunde");
     expect(text).not.toContain("geheim@example.test");
     expect(text).not.toContain(a.businessId);
-    expect(text).not.toContain("stripe");
-    expect((data as { subscription: object }).subscription).toEqual({ status: "trialing", trial_ends_at: expect.any(String), plan: { features: expect.any(Array) } });
+    expect((data as { subscription: object }).subscription).toEqual({
+      status: "trialing",
+      trial_ends_at: expect.any(String),
+      card_verified_at: expect.any(String),
+      stripe_subscription_id: null,
+      plan: { features: expect.any(Array) },
+    });
     expect((data as { services: { name: string }[] }).services.map((s) => s.name)).toEqual(["Wallbox-Montage"]);
     expect(Object.keys(data as object).sort()).toEqual(["business", "page", "services", "settings", "subscription"]);
+  });
+
+  it("page_resolve gibt keine Stripe-ID heraus", async () => {
+    await adminClient().from("subscriptions").update({ stripe_subscription_id: "sub_geheim123", stripe_customer_id: "cus_geheim123" }).eq("business_id", a.businessId);
+    const text = JSON.stringify(await resolve(slugA));
+    expect(text).not.toContain("geheim123");
+    expect(text).toContain('"stripe_subscription_id":"vorhanden"');
   });
 
   it("gesperrte Betriebe haben keine öffentliche Seite", async () => {

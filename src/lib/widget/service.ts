@@ -80,8 +80,25 @@ export async function resolveBusiness(publicId: string): Promise<WidgetBusiness>
   return { publicId, business, settings, appointmentsEnabled: hasFeature(subscription, "appointments") };
 }
 
-/** Prüft optional konfigurierte Origin-Allowlist des Betriebs. */
-export function isOriginAllowed(settings: Tables<"business_settings">, origin: string | null): boolean {
+/** Host einer Origin wie "https://www.elektro-muster.de:443" → "www.elektro-muster.de". */
+function originHost(origin: string): string | null {
+  try {
+    return new URL(origin).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Das Widget antwortet nur auf der Webseite des Betriebs (Domain aus der Registrierung, inkl. Subdomains wie www).
+ * Zusätzlich kann der Betrieb die erlaubten Origins weiter einschränken.
+ * Betriebe ohne hinterlegte Domain (vor Einführung der Pflichtangabe) behalten das bisherige Verhalten.
+ */
+export function isOriginAllowed(settings: Pick<Tables<"business_settings">, "widget_allowed_origins">, origin: string | null, domain: string | null = null): boolean {
+  if (domain) {
+    const host = origin ? originHost(origin) : null;
+    if (!host || (host !== domain && !host.endsWith(`.${domain}`))) return false;
+  }
   const allowed = settings.widget_allowed_origins ?? [];
   if (!allowed.length) return true;
   if (!origin) return false;
@@ -214,7 +231,7 @@ export async function handleCustomerMessage(wb: WidgetBusiness, conv: WidgetConv
 export async function createLeadFromConversation(
   wb: WidgetBusiness,
   conv: WidgetConversation,
-  c: { name: string; phone: string; email: string; concern: string; city: string; status?: "new" | "callback_required" },
+  c: { name: string; phone: string; email: string; concern: string; city: string; status?: "new" | "callback_required"; feedback_consent?: boolean },
 ) {
   const { lead_id: leadId, created } = (await call("widget_save_contact", {
     ...session(wb, conv),
@@ -224,6 +241,7 @@ export async function createLeadFromConversation(
     p_concern: c.concern,
     p_city: c.city,
     p_status: c.status ?? "new",
+    p_feedback_consent: c.feedback_consent ?? false,
   })) as { lead_id: string; created: boolean };
   if (created) {
     await logSystemActivity({
