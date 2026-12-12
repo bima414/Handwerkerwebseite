@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
 import { adminClient, createTenant, deleteTenant, type TestTenant } from "../helpers/supabase";
-import { TENANT_TABLES, type TenantTable } from "./tenant-tables";
+import { SERVICE_ONLY_TABLES, TENANT_TABLES, type TenantTable } from "./tenant-tables";
 
 // Untypisierter Client: Die Tests iterieren generisch über Tabellennamen.
 type AnyClient = SupabaseClient;
@@ -37,6 +37,7 @@ function rowFor(table: TenantTable, ids: Record<string, string>): Record<string,
     case "invoices": return { title: "Rechnung B" };
     case "invoice_items": return { invoice_id: ids.invoice, description: "Position B" };
     case "integrations": return { provider: "whatsapp" };
+    case "integration_secrets": return { provider: "google_calendar", ciphertext: "v1.nur-fuer-b.geheim.0000000000" };
     case "activity_logs": return { action: "test.b" };
     case "ai_usage": return { provider: "test", model: "test" };
     case "error_logs": return { source: "test", message: "Fehler bei B" };
@@ -52,6 +53,7 @@ function matchFor(table: TenantTable): Record<string, unknown> {
   const row = seeded.get(table)!;
   if (table === "business_settings" || table === "subscriptions") return { business_id: b.businessId };
   if (table === "business_members") return { business_id: b.businessId, user_id: b.userId };
+  if (table === "integration_secrets") return { business_id: b.businessId, provider: "google_calendar" };
   return { id: row.id };
 }
 
@@ -92,8 +94,13 @@ describe.each(TENANT_TABLES)("Mandantentrennung in %s", (table) => {
   it("A liest keine Zeile von B", async () => {
     const client = a.client as AnyClient;
     const byId = await client.from(table).select("*").match(matchFor(table));
-    expect(byId.error).toBeNull();
-    expect(byId.data).toEqual([]);
+    if (SERVICE_ONLY_TABLES.includes(table)) {
+      // Kein Recht auf die Tabelle: PostgREST antwortet mit "permission denied", nicht mit leerer Liste.
+      expect(byId.error?.code).toBe("42501");
+    } else {
+      expect(byId.error).toBeNull();
+    }
+    expect(byId.data ?? []).toEqual([]);
     const byBusiness = await client.from(table).select("*").eq("business_id", b.businessId);
     expect(byBusiness.data ?? []).toEqual([]);
   });

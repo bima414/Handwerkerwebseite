@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"appointments": {
                   Row: {
-                    "block_end": string,"block_start": string,"buffer_minutes": number,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"ends_at": string,"external_event_id": string | null,"id": string,"lead_id": string | null,"location": string | null,"notes": string,"service_id": string | null,"source": string,"starts_at": string,"status": string,"title": string,"updated_at": string
+                    "block_end": string,"block_start": string,"buffer_minutes": number,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"ends_at": string,"external_calendar": string | null,"external_event_id": string | null,"id": string,"lead_id": string | null,"location": string | null,"notes": string,"service_id": string | null,"source": string,"starts_at": string,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at": string,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string
+                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at": string,"external_calendar"?: string | null,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at"?: string,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at"?: string,"external_calendar"?: string | null,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -308,6 +308,26 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_secrets": {
+                  Row: {
+                    "business_id": string,"ciphertext": string,"created_at": string,"key_version": number,"provider": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"ciphertext": string,"created_at"?: string,"key_version"?: number,"provider": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"ciphertext"?: string,"created_at"?: string,"key_version"?: number,"provider"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_secrets_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
       referencedColumns: ["id"]
     }
                   ]

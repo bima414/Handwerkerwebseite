@@ -9,6 +9,7 @@ import { getProvider } from "@/lib/ai/provider";
 import type { BusinessKnowledge, ChatTurn } from "@/lib/ai/schema";
 import { randomToken, sha256 } from "@/lib/security";
 import { logError, logSystemActivity } from "@/lib/audit";
+import { googleBusy } from "@/lib/integrations/google-calendar";
 import type { Database, Tables } from "@/types/database";
 
 /**
@@ -261,11 +262,28 @@ export async function createLeadFromConversation(
   return leadId;
 }
 
+/** Belegte Zeiten aus einem verbundenen Google Kalender. Ist er nicht lesbar, werden keine Zeiten angeboten. */
+async function calendarBusy(wb: WidgetBusiness, from: Date, until: Date) {
+  try {
+    return await googleBusy(wb.business.id, from, until);
+  } catch (error) {
+    await logError("google_calendar.busy", error, {}, wb.business.id);
+    throw new WidgetError(
+      503,
+      "calendar_unavailable",
+      "Freie Termine können gerade nicht angezeigt werden. Bitte hinterlassen Sie Ihre Kontaktdaten, das Team meldet sich bei Ihnen.",
+    );
+  }
+}
+
 async function availabilityInput(wb: WidgetBusiness, durationMinutes: number): Promise<AvailabilityInput> {
   const s = wb.settings;
   const now = new Date();
   const until = new Date(now.getTime() + (s.booking_horizon_days + 2) * 86400_000).toISOString();
-  const busy = (await call("widget_busy", { p_public_id: wb.publicId, p_until: until })) as { start: string; end: string }[];
+  const [busy, external] = await Promise.all([
+    call("widget_busy", { p_public_id: wb.publicId, p_until: until }) as Promise<{ start: string; end: string }[]>,
+    calendarBusy(wb, now, new Date(until)),
+  ]);
   return {
     openingHours: parseOpeningHours(s.opening_hours),
     durationMinutes,
@@ -274,7 +292,7 @@ async function availabilityInput(wb: WidgetBusiness, durationMinutes: number): P
     horizonDays: s.booking_horizon_days,
     holidayState: s.holiday_state,
     timezone: s.timezone,
-    busy: busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })),
+    busy: [...busy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })), ...external],
     now,
   };
 }

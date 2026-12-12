@@ -10,6 +10,7 @@ export const TENANT_TABLES = [
   "email_outbox",
   "error_logs",
   "feedback",
+  "integration_secrets",
   "integrations",
   "invoice_items",
   "invoices",
@@ -25,5 +26,8 @@ export const TENANT_TABLES = [
   "support_tickets",
   "time_off",
 ] as const;
+
+/** Tabellen, auf die eingeloggte Nutzer gar keinen Zugriff haben (auch nicht auf die eigenen Zeilen). */
+export const SERVICE_ONLY_TABLES: readonly TenantTable[] = ["integration_secrets"];
 
 export type TenantTable = (typeof TENANT_TABLES)[number];
