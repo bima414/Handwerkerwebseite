@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import { requireBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { integrations } from "@/lib/env";
-import { FEATURES, SUBSCRIPTION_STATUS_LABEL, isSubscriptionUsable, trialDaysLeft, type Feature } from "@/lib/billing/features";
+import { FEATURES, HIDDEN_FEATURES, SUBSCRIPTION_STATUS_LABEL, isSubscriptionUsable, trialDaysLeft, type Feature } from "@/lib/billing/features";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -90,7 +90,7 @@ export default async function AbonnementPage({ searchParams }: { searchParams: P
               </CardHeader>
               <CardContent className="space-y-4">
                 <ul className="space-y-1.5 text-sm">
-                  {plan.features.map((f) => (
+                  {plan.features.filter((f) => !HIDDEN_FEATURES.includes(f as Feature)).map((f) => (
                     <li key={f} className="flex gap-2">
                       <Check className="mt-0.5 size-4 shrink-0 text-success" />
                       {FEATURES[f as Feature] ?? f}
