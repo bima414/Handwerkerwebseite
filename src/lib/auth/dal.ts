@@ -91,8 +91,9 @@ export async function requireBusiness(options: { allowOnboarding?: boolean } = {
   let ctx = await getBusinessContext();
   if (!ctx) {
     // Registrierung mit E-Mail-Bestätigung: Betrieb wird beim ersten Login aus den Metadaten angelegt.
-    const created = await createBusinessFromMetadata(user.user_metadata ?? {});
-    if (!created) redirect("/registrieren?fehler=betrieb");
+    // Scheitert die Anlage, kann ein gleichzeitiger Aufruf den Betrieb schon angelegt haben
+    // (eindeutiger Index auf business_members). Deshalb in jedem Fall neu laden.
+    await createBusinessFromMetadata(user.user_metadata ?? {});
     ctx = await loadBusinessContext();
     if (!ctx) redirect("/registrieren?fehler=betrieb");
   }

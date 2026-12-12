@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </CardHeader>
       <CardContent className="grid gap-4">
         {params.abgemeldet && <Alert variant="success">Sie wurden sicher abgemeldet.</Alert>}
-        {params.fehler === "link" && <Alert variant="destructive">Der Bestätigungslink ist ungültig oder abgelaufen.</Alert>}
+        {params.fehler === "link" && <Alert variant="destructive">Der Link konnte nicht verwendet werden. Falls Sie Ihre E-Mail-Adresse gerade bestätigt haben, melden Sie sich bitte einfach hier an. Sonst ist der Link abgelaufen oder wurde bereits benutzt.</Alert>}
         <LoginForm next={params.next} />
         <p className="-mt-2 text-right text-sm">
           <Link href="/passwort-vergessen" className="text-muted-foreground hover:text-foreground hover:underline">

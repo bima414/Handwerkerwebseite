@@ -50,6 +50,32 @@ test("Passwort vergessen → Link → neues Passwort → Anmeldung", async ({ pa
   await expect(page).toHaveURL(/\/(dashboard|onboarding)/);
 });
 
+test("Link funktioniert in einem anderen Browser (z. B. Mail-App auf dem Handy)", async ({ page, browser }) => {
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 250)}` });
+  await page.goto("/passwort-vergessen");
+  await page.getByLabel("E-Mail-Adresse").fill(t.email);
+  await page.getByRole("button", { name: "Link anfordern" }).click();
+  await expect(page.getByText(/Falls ein Konto mit dieser E-Mail-Adresse besteht/)).toBeVisible();
+  const link = await latestMailLink(t.email);
+
+  // Neuer Kontext ohne Cookies des anfordernden Browsers
+  const other = await browser.newContext();
+  const phone = await other.newPage();
+  await phone.goto(link);
+  await expect(phone).toHaveURL(/\/passwort-neu$/);
+  expect(phone.url()).not.toContain("access_token");
+  await phone.getByLabel("Neues Passwort").fill("Handy-Passwort-2027");
+  await phone.getByLabel("Passwort wiederholen").fill("Handy-Passwort-2027");
+  await phone.getByRole("button", { name: "Passwort speichern" }).click();
+  await expect(phone).toHaveURL(/\/(dashboard|onboarding)/);
+  await other.close();
+});
+
+test("Link ohne Sitzungsdaten führt zur Anmeldung", async ({ page }) => {
+  await page.goto("/auth/link#error=access_denied&error_description=Email+link+is+invalid+or+has+expired");
+  await expect(page).toHaveURL(/\/login\?fehler=link/);
+});
+
 test("Unbekannte E-Mail erhält dieselbe Antwort (keine Konto-Enumeration)", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${Math.floor(Math.random() * 250)}` });
   await page.goto("/passwort-vergessen");

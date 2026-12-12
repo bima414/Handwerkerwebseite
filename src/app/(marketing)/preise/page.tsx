@@ -55,6 +55,12 @@ export default async function PreisePage() {
         <p className="mt-8 text-center text-sm text-muted-foreground">
           Die Zahlungsabwicklung erfolgt über Stripe. Kündigung jederzeit zum Ende des Abrechnungsmonats. Alle Preise für gewerbliche Kunden (B2B).
         </p>
+        <p className="mt-2 text-center text-sm text-muted-foreground">
+          Anbindung an Ihre Handwerkersoftware oder andere Sonderwünsche?{" "}
+          <Link href="/kontakt?betreff=premium" className="underline underline-offset-4">
+            Individuelles Angebot anfragen
+          </Link>
+        </p>
       </Section>
       <CtaBand />
     </>
