@@ -9,6 +9,7 @@ import { emailSchema, fieldErrorsFrom, formToObject, passwordSchema, type FormSt
 import { clientIp, hashIp, rateLimit } from "@/lib/security";
 import { loginSchema, registerSchema } from "@/lib/validation/auth";
 import { safeNext } from "@/lib/safe-next";
+import { isAdminMfaRequired } from "@/lib/auth/admin-access";
 
 
 export async function login(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -32,7 +33,7 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const { data: adminRow } = userId
     ? await supabase.from("platform_admins").select("user_id").eq("user_id", userId).maybeSingle()
     : { data: null };
-  if (adminRow && claims?.claims.aal !== "aal2") {
+  if (adminRow && isAdminMfaRequired() && claims?.claims.aal !== "aal2") {
     redirect(`/mfa?next=${encodeURIComponent(next.startsWith("/admin") ? next : "/admin")}`);
   }
   redirect(next);

@@ -75,6 +75,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 
 - [ ] Supabase-Projekt in der EU-Region anlegen, Migrationen ausrollen, E-Mail-Bestätigung aktivieren
 - [ ] Supabase: MFA/TOTP aktiviert lassen; MFA-Verification-Hook `hook_mfa_verification_attempt` aktivieren (ab Teams-Plan) oder das Risiko bewusst akzeptieren
+- [ ] Vercel: Variable `ADMIN_MFA_REQUIRED` überall entfernen (auf Staging zeitweise `false`). In Produktion wirkt sie ohnehin nicht, der zweite Faktor bleibt dort Pflicht.
 - [ ] Ersten Plattform-Admin per SQL in `platform_admins` eintragen; er richtet beim ersten Login den zweiten Faktor ein
 - [ ] SMTP für Auth-E-Mails in Supabase eintragen (Scaleway TEM, smtp.tem.scaleway.com, siehe EMAIL.md)
 - [ ] Scaleway-Domain verifizieren (SPF, DKIM, DMARC), `EMAIL_PROVIDER=scaleway` setzen

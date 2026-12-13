@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/dal";
 import { Logo } from "@/components/brand/logo";
 import { logout } from "@/app/(auth)/actions";
+import { isAdminMfaRequired } from "@/lib/auth/admin-access";
 
 export const metadata: Metadata = { title: { default: "Plattform-Admin", template: "%s · Admin · HandwerkAI" }, robots: { index: false } };
 
@@ -38,6 +39,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </form>
         </div>
       </header>
+      {!isAdminMfaRequired() && (
+        <p role="alert" className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900">
+          Zweiter Faktor ist für den Admin-Bereich abgeschaltet (ADMIN_MFA_REQUIRED=false). Nur für Staging, vor dem Livegang entfernen.
+        </p>
+      )}
       <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
     </div>
   );
