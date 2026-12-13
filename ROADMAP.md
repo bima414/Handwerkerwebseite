@@ -35,7 +35,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Verfügbarkeitsberechnung (Arbeitszeiten, Urlaub, Feiertage, Puffer, Zeitzone) | ✅ |
 | Terminanfragen über das Widget, Bestätigung/Freigabe | ✅ |
-| Kalenderansicht im Dashboard | 🟡 Listenansicht nach Tagen; Wochenraster geplant |
+| Kalenderansicht im Dashboard | ✅ Wochenansicht (Termine, Anfragen, Abwesenheiten, Arbeitszeiten, Feiertage) plus Liste |
 | Feedbackanfragen mit Einmal-Link, Benachrichtigung bei negativer Bewertung | ✅ |
 | Weiterleitung zu Google-Bewertungen für alle Kunden, Einwilligung für E-Mail-Anfragen | ✅ |
 | Dashboard: Widget-Anfragen → Aufträge → Umsatz | ✅ |
@@ -45,7 +45,7 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | Eingangsbestätigung per E-Mail an Endkunden nach Widget-Anfrage | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
 | Automatische Bewertungsbitte am Tag nach Auftragsabschluss (nur mit Einwilligung, abschaltbar) | 🟡 umgesetzt; aktiv mit dem E-Mail-Versand |
 | E-Mail-Versand (Feedbacklinks, Benachrichtigungen) | 🟡 umgesetzt mit Scaleway Transactional Email (Paris); aktiv, sobald Domain und Schlüssel hinterlegt sind (EMAIL.md) |
-| Google-Calendar-Synchronisation | ⬜ OAuth-App erforderlich – **Freigabe nötig** |
+| Google-Calendar-Synchronisation | 🟡 implementiert (belegte Zeiten lesen, bestätigte Termine eintragen); OAuth-App in Google Cloud fehlt noch, siehe GOOGLE_KALENDER.md |
 
 ## Phase 4 – Monetarisierung
 
@@ -63,8 +63,8 @@ Legende: ✅ umgesetzt & getestet · 🟡 Basis umgesetzt, Ausbau geplant · ⬜
 | --- | --- |
 | Angebote: Entwürfe mit Positionen, Freigabe (DB-erzwungen), Nummernkreis, Druck/PDF über Browser | 🟡 umgesetzt; KI-Entwurf aus Anfrage, PDF-Datei & E-Mail-Versand offen |
 | Rechnungen: Entwürfe, Übernahme aus Angeboten, Freigabe, Storno statt Löschung | 🟡 umgesetzt als Arbeitshilfe; GoBD/E-Rechnung (XRechnung/ZUGFeRD) offen – fachliche Prüfung nötig |
-| WhatsApp Business Platform | ⬜ Meta-Business-Konto + Zugangsdaten nötig |
-| KI-Telefonassistent | ⬜ Telefonie-Anbieter nötig |
+| WhatsApp Business Platform (Meta Cloud API) | 🟡 gebaut und getestet, ausgeschaltet; Meta-Konto, Verifizierung und AVV nötig (TELEFON-WHATSAPP.md) |
+| KI-Telefonassistent (Twilio, Rufumleitung bei Nichtannahme) | 🟡 gebaut und getestet, ausgeschaltet; Twilio-Konto, Ortsnummer (nur mit Gewerbe) und AVV nötig (TELEFON-WHATSAPP.md) |
 | Weitere Branchen (SHK, Maler, Tischler …) | 🟡 Branchenfeld vorhanden; Branchentexte/Vorlagen offen |
 | Mitarbeiter einladen (mehrere Nutzer je Betrieb) | ⬜ Datenmodell vorhanden |
 | MFA (TOTP) für Plattform-Admins erzwingen | 🟡 umgesetzt; Fehlversuch-Hook gehostet erst ab Supabase Teams |

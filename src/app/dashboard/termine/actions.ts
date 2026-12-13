@@ -6,8 +6,9 @@ import { fromZonedTime } from "date-fns-tz";
 import { requireBusiness, requireRole, type BusinessContext } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { fieldErrorsFrom, formToObject, trimmed, type FormState } from "@/lib/validation/common";
-import { logActivity } from "@/lib/audit";
+import { logActivity, logError } from "@/lib/audit";
 import { STATES } from "@/lib/scheduling/holidays";
+import { addAppointmentEvent, disconnect, removeAppointmentEvent } from "@/lib/integrations/google-calendar";
 
 const PATH = "/dashboard/termine";
 const TZ = "Europe/Berlin";
@@ -16,6 +17,35 @@ async function appointmentCtx() {
   const ctx = await requireBusiness();
   if (!ctx.can("appointments")) throw new Error("Der Terminassistent ist in Ihrem Tarif nicht enthalten.");
   return { ctx, supabase: await createClient() };
+}
+
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Gleicht einen Termin mit dem verbundenen Google Kalender ab: bestätigt = eintragen, abgesagt = löschen.
+ * Ein Fehler bei Google hält die Bestätigung in HandwerkAI nicht auf, er landet im Fehlerprotokoll.
+ */
+async function syncCalendar(supabase: Supabase, businessId: string, id: string, status: string) {
+  try {
+    const { data: a } = await supabase
+      .from("appointments")
+      .select("id, starts_at, ends_at, external_event_id")
+      .eq("id", id)
+      .eq("business_id", businessId)
+      .maybeSingle();
+    if (!a) return;
+    if (status === "confirmed" && !a.external_event_id) {
+      const eventId = await addAppointmentEvent(businessId, a);
+      if (eventId) {
+        await supabase.from("appointments").update({ external_event_id: eventId, external_calendar: "google" }).eq("id", id).eq("business_id", businessId);
+      }
+    } else if (status === "canceled" && a.external_event_id) {
+      await removeAppointmentEvent(businessId, a.external_event_id);
+      await supabase.from("appointments").update({ external_event_id: null, external_calendar: null }).eq("id", id).eq("business_id", businessId);
+    }
+  } catch (error) {
+    await logError("google_calendar.sync", error, { status }, businessId);
+  }
 }
 
 const createSchema = z.object({
@@ -71,6 +101,7 @@ export async function createAppointment(_prev: FormState, formData: FormData): P
     return { error: "Termin konnte nicht gespeichert werden." };
   }
   if (d.lead_id) await supabase.from("leads").update({ status: "appointment_confirmed" }).eq("id", d.lead_id).eq("business_id", ctx.business.id);
+  await syncCalendar(supabase, ctx.business.id, data.id, "confirmed");
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "appointment.created", entityType: "appointment", entityId: data.id });
   revalidatePath(PATH);
   return { ok: true, message: "Termin eingetragen." };
@@ -85,6 +116,7 @@ export async function setAppointmentStatus(formData: FormData) {
     const leadStatus = status === "confirmed" ? "appointment_confirmed" : status === "completed" ? "completed" : "in_progress";
     await supabase.from("leads").update({ status: leadStatus }).eq("id", appt.lead_id).eq("business_id", ctx.business.id);
   }
+  if (appt) await syncCalendar(supabase, ctx.business.id, id, status);
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: `appointment.${status}`, entityType: "appointment", entityId: id });
   revalidatePath(PATH);
 }
@@ -143,4 +175,12 @@ export async function updateRules(_prev: FormState, formData: FormData): Promise
   if (error) return { error: "Speichern fehlgeschlagen." };
   revalidatePath(PATH);
   return { ok: true, message: "Terminregeln gespeichert." };
+}
+
+export async function disconnectGoogleCalendar() {
+  const { ctx, supabase } = await appointmentCtx();
+  requireRole(ctx, ["owner", "admin"]);
+  await disconnect(ctx.business.id);
+  await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "integration.google_calendar.disconnected" });
+  revalidatePath(PATH);
 }

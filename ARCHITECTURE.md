@@ -153,6 +153,16 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
   Betriebs. Kontaktdaten werden aus dem Verlauf nicht zusätzlich übermittelt. Jede Anfrage wird in
   `ai_usage` (Tokens, Modell, Ergebnis) ohne Inhalte protokolliert.
 
+### Telefon und WhatsApp
+
+Derselbe KI-Mitarbeiter arbeitet auch am Telefon (Twilio, `/api/telefon/twilio`) und per WhatsApp (Meta Cloud API,
+`/api/whatsapp/meta`). Beide sind über `PHONE_PROVIDER` und `WHATSAPP_PROVIDER` standardmäßig aus. Die Nummer bestimmt
+den Betrieb (`channel_numbers`, nur vom Plattform-Admin gepflegt). Webhooks werden per Signatur geprüft; die Serverlogik
+(`src/lib/channels/service.ts`) nutzt nur die Datenbankfunktionen `channel_*` und `widget_*`. Eine Telefon- oder
+WhatsApp-Unterhaltung trägt als `access_token_hash` einen HMAC mit Server-Geheimnis und ist über die Widget-API nicht
+erreichbar. Der Prompt bekommt Kanalregeln (kurz und vorlesbar am Telefon, keine Frage nach der bekannten Nummer).
+Ohne KI läuft ein fester Aufnahme-Ablauf. Details, Kosten und offene Rechtsfragen: `TELEFON-WHATSAPP.md`.
+
 ## 6. Chatwidget
 
 * `public/widget.js`: Vanilla-JS, kein Framework, rendert in **Shadow DOM** (keine CSS-Konflikte mit
@@ -179,8 +189,12 @@ Kundennachricht ─► Guardrails (deterministisch) ─► Prompt-Aufbau (nur fr
 * **Doppelbuchungsschutz doppelt**: Verfügbarkeitsberechnung + Exclusion-Constraint
   `appointments_no_overlap` (GiST) über den belegten Zeitraum inkl. Puffer.
 * Bestätigung automatisch oder zur Freigabe (`appointment_auto_confirm`).
-* Google Calendar: Tabelle `integrations` + `appointments.external_event_id` vorbereitet; Status
-  „verbunden“ ist per Constraint nur mit `connected_at` möglich und nur serverseitig setzbar.
+* Google Calendar (siehe GOOGLE_KALENDER.md): OAuth mit PKCE und signiertem State-Cookie
+  (`/api/integrations/google/start` und `/callback`, nur Inhaber/Admin mit Terminassistent). Refresh-Token
+  AES-256-GCM-verschlüsselt in `integration_secrets` (nur service_role; Betriebs-ID als AAD), Schlüssel nur in
+  `INTEGRATION_ENCRYPTION_KEY`. Widget-Slots ziehen Google-freeBusy als zusätzliche Belegung ab; ist Google nicht
+  lesbar, liefert `/api/widget/slots` 503 statt womöglich belegter Zeiten. Bestätigte Termine werden ohne
+  Kundendaten eingetragen (`external_event_id`), Absagen löschen den Eintrag. Status „verbunden“ setzt nur der Server.
 
 ## 8. Abonnements & Feature-Gating
 

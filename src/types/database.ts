@@ -47,14 +47,14 @@ isOneToOne: false
                   ]
                 },"appointments": {
                   Row: {
-                    "block_end": string,"block_start": string,"buffer_minutes": number,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"ends_at": string,"external_event_id": string | null,"id": string,"lead_id": string | null,"location": string | null,"notes": string,"service_id": string | null,"source": string,"starts_at": string,"status": string,"title": string,"updated_at": string
+                    "block_end": string,"block_start": string,"buffer_minutes": number,"business_id": string,"created_at": string,"created_by": string | null,"customer_id": string | null,"ends_at": string,"external_calendar": string | null,"external_event_id": string | null,"id": string,"lead_id": string | null,"location": string | null,"notes": string,"service_id": string | null,"source": string,"starts_at": string,"status": string,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at": string,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string
+                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id": string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at": string,"external_calendar"?: string | null,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at"?: string,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string
+                    "block_end"?: string,"block_start"?: string,"buffer_minutes"?: number,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string | null,"ends_at"?: string,"external_calendar"?: string | null,"external_event_id"?: string | null,"id"?: string,"lead_id"?: string | null,"location"?: string | null,"notes"?: string,"service_id"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -148,6 +148,40 @@ isOneToOne: true
                   }
                   Relationships: [
                     
+                  ]
+                },"channel_events": {
+                  Row: {
+                    "created_at": string,"event_hash": string,"provider": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"event_hash": string,"provider": string
+                  }
+                  Update: {
+                    "created_at"?: string,"event_hash"?: string,"provider"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"channel_numbers": {
+                  Row: {
+                    "business_id": string,"channel": string,"created_at": string,"display_number": string,"external_id": string,"id": string,"is_active": boolean,"provider": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"channel": string,"created_at"?: string,"display_number"?: string,"external_id": string,"id"?: string,"is_active"?: boolean,"provider": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"channel"?: string,"created_at"?: string,"display_number"?: string,"external_id"?: string,"id"?: string,"is_active"?: boolean,"provider"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "channel_numbers_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"contact_requests": {
                   Row: {
@@ -308,6 +342,26 @@ isOneToOne: false
       columns: ["created_by"]
 isOneToOne: false
       referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"integration_secrets": {
+                  Row: {
+                    "business_id": string,"ciphertext": string,"created_at": string,"key_version": number,"provider": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"ciphertext": string,"created_at"?: string,"key_version"?: number,"provider": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "business_id"?: string,"ciphertext"?: string,"created_at"?: string,"key_version"?: number,"provider"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "integration_secrets_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
       referencedColumns: ["id"]
     }
                   ]
@@ -791,6 +845,18 @@ isOneToOne: false
 { Args: { "p_business_id": string }; Returns: {
               "id": string,"name": string,"reasons": (string)[],"status": string
             }[]
+                           },
+"channel_claim_event":
+{ Args: { "p_event_hash": string,"p_provider": string }; Returns: boolean
+                           },
+"channel_open_conversation":
+{ Args: { "p_channel": string,"p_greeting": string,"p_idle_hours"?: number,"p_public_id": string,"p_token_hash": string }; Returns: Json
+                           },
+"channel_resolve":
+{ Args: { "p_external_id": string,"p_provider": string }; Returns: Json
+                           },
+"channel_save_contact":
+{ Args: { "p_concern": string,"p_conversation_id": string,"p_name": string,"p_phone": string,"p_public_id": string,"p_status"?: string,"p_token_hash": string }; Returns: Json
                            },
 "claim_email_outbox":
 { Args: { "p_limit"?: number }; Returns: {

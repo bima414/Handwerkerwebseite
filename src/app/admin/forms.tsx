@@ -2,7 +2,7 @@
 
 import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState } from "react";
-import { overrideSubscription, savePlan, suspendBusiness } from "./actions";
+import { addChannelNumber, overrideSubscription, savePlan, suspendBusiness } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
@@ -108,6 +108,35 @@ export function PlanForm({ plan }: { plan?: Plan }) {
       <SubmitButton size="sm" className="justify-self-start">
         {plan ? "Speichern" : "Tarif anlegen"}
       </SubmitButton>
+    </form>
+  );
+}
+
+export function ChannelNumberForm({ businessId }: { businessId: string }) {
+  const [state, action] = useActionState<FormState, FormData>(addChannelNumber, {});
+  const keep = useKeepFormValues(state);
+  const e = state.fieldErrors ?? {};
+  return (
+    <form {...keep} action={action} className="grid gap-3 sm:grid-cols-3 sm:items-end">
+      <input type="hidden" name="business_id" value={businessId} />
+      <Field label="Kanal" htmlFor="channel" error={e.channel}>
+        <NativeSelect id="channel" name="channel" defaultValue="phone">
+          <option value="phone">Telefon (Twilio)</option>
+          <option value="whatsapp">WhatsApp (Meta)</option>
+        </NativeSelect>
+      </Field>
+      <Field label="Twilio-Nummer bzw. WhatsApp Phone-Number-ID" htmlFor="external_id" error={e.external_id}>
+        <Input id="external_id" name="external_id" placeholder="+49301234567 oder 1234567890" />
+      </Field>
+      <Field label="Anzeige für den Betrieb" htmlFor="display_number" optional error={e.display_number}>
+        <Input id="display_number" name="display_number" placeholder="z. B. 030 1234567" />
+      </Field>
+      <div className="grid gap-2 sm:col-span-3">
+        <FormMessage state={state} />
+        <SubmitButton variant="outline" className="justify-self-start">
+          Nummer zuordnen
+        </SubmitButton>
+      </div>
     </form>
   );
 }
