@@ -77,3 +77,54 @@ export function leadConfirmationEmailContent(p: { businessName: string; phone: s
   if (p.privacyUrl) lines.push(`Datenschutzhinweise: ${p.privacyUrl}`);
   return { subject: headerSafe(`Ihre Anfrage bei ${name} ist eingegangen`), text: lines.join("\n") };
 }
+
+const appointmentFmt = new Intl.DateTimeFormat("de-DE", {
+  timeZone: "Europe/Berlin",
+  weekday: "long",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** "Mittwoch, 16.12.2026 um 13:00 Uhr" in deutscher Zeit, unabhängig von der Zeitzone des Servers. */
+export function formatAppointmentTime(value: string | Date) {
+  const parts = Object.fromEntries(appointmentFmt.formatToParts(typeof value === "string" ? new Date(value) : value).map((p) => [p.type, p.value]));
+  return `${parts.weekday}, ${parts.day}.${parts.month}.${parts.year} um ${parts.hour}:${parts.minute} Uhr`;
+}
+
+/** Kurzer Hinweis für den Kunden, dass sein Termin auf einen neuen Zeitpunkt gelegt wurde. */
+export function appointmentMovedText(p: { businessName: string; previous: string | Date; next: string | Date }) {
+  return `Ihr Termin bei ${headerSafe(p.businessName, 120)} wurde verschoben: von ${formatAppointmentTime(p.previous)} auf ${formatAppointmentTime(p.next)}.`;
+}
+
+/**
+ * E-Mail an den Endkunden nach einer Terminverschiebung. Enthält nur Name und Telefon des Betriebs und
+ * die beiden Zeitpunkte, keine Freitexte aus Anfrage oder Termin.
+ */
+export function appointmentMovedEmailContent(p: { businessName: string; previous: string | Date; next: string | Date; phone: string | null; privacyUrl: string | null }) {
+  const name = headerSafe(p.businessName, 120);
+  const lines = [
+    "Guten Tag,",
+    "",
+    appointmentMovedText(p),
+    "",
+    `Neuer Termin: ${formatAppointmentTime(p.next)}`,
+    `Bisher: ${formatAppointmentTime(p.previous)}`,
+    "",
+  ];
+  lines.push(
+    p.phone
+      ? `Passt der neue Termin nicht? Dann antworten Sie auf diese E-Mail oder rufen Sie uns an: ${p.phone}`
+      : "Passt der neue Termin nicht? Dann antworten Sie bitte auf diese E-Mail.",
+    "",
+    "Mit freundlichen Grüßen",
+    name,
+    "",
+    "--",
+    "Diese E-Mail wurde automatisch versendet, weil Sie bei uns einen Termin angefragt haben.",
+  );
+  if (p.privacyUrl) lines.push(`Datenschutzhinweise: ${p.privacyUrl}`);
+  return { subject: headerSafe(`Ihr Termin bei ${name} wurde verschoben`), text: lines.join("\n") };
+}

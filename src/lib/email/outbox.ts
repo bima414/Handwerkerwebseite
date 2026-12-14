@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { serverEnv } from "@/lib/env";
 import { logError } from "@/lib/audit";
-import { isValidEmail, leadConfirmationEmailContent, notificationEmailContent, type EmailMessage } from "./content";
+import { appointmentMovedEmailContent, isValidEmail, leadConfirmationEmailContent, notificationEmailContent, type EmailMessage } from "./content";
 import { emailConfigured, sendEmail } from "./send";
 import { feedbackEmailContent } from "@/lib/reviews";
 import { randomToken, sha256 } from "@/lib/security";
@@ -36,7 +36,7 @@ export async function processEmailOutbox(limit = 20): Promise<OutboxRun> {
 
     const message = await buildMessage(db, job);
     if (!message) {
-      await finish({ status: "failed", last_error: job.kind === "lead_confirmation" ? "Anfrage oder Kundenadresse fehlt." : "Benachrichtigung oder Empfängeradresse fehlt." });
+      await finish({ status: "failed", last_error: FAILED_REASON[job.kind] ?? FAILED_REASON.notification });
       run.failed++;
       continue;
     }
@@ -59,10 +59,28 @@ export async function processEmailOutbox(limit = 20): Promise<OutboxRun> {
 }
 
 type ServiceDb = ReturnType<typeof createServiceClient>;
-type OutboxJob = { kind: string; business_id: string; notification_id: string | null; lead_id: string | null };
+type OutboxJob = {
+  kind: string;
+  business_id: string;
+  notification_id: string | null;
+  lead_id: string | null;
+  appointment_id: string | null;
+  previous_starts_at: string | null;
+  created_at: string;
+};
+
+const FAILED_REASON: Record<string, string> = {
+  notification: "Benachrichtigung oder Empfängeradresse fehlt.",
+  lead_confirmation: "Anfrage oder Kundenadresse fehlt.",
+  appointment_moved: "Termin abgesagt, schon vorbei, wieder verschoben, Kundenadresse fehlt oder Hinweis älter als 2 Tage.",
+};
+
+/** Ein Verschiebungshinweis, der so lange liegen blieb (z. B. weil der Versand noch nicht eingerichtet war), geht nicht mehr raus. */
+const MOVED_MAX_AGE_MS = 2 * 24 * 60 * 60 * 1000;
 
 /** Baut die Mail zu einem Eintrag der Warteschlange aus den aktuellen Daten (Inhalte werden nicht gespeichert). */
 async function buildMessage(db: ServiceDb, job: OutboxJob): Promise<EmailMessage | null> {
+  if (job.kind === "appointment_moved") return buildMovedMessage(db, job);
   if (job.kind === "lead_confirmation") {
     const [{ data: lead }, { data: business }, { data: settings }] = await Promise.all([
       db.from("leads").select("email").eq("id", job.lead_id!).eq("business_id", job.business_id).maybeSingle(),
@@ -89,6 +107,39 @@ async function buildMessage(db: ServiceDb, job: OutboxJob): Promise<EmailMessage
   if (!note || !business?.email) return null;
   const content = notificationEmailContent({ title: note.title, body: note.body, link: note.link, appUrl: serverEnv.appUrl });
   return { to: { email: business.email, name: business.name }, ...content };
+}
+
+async function buildMovedMessage(db: ServiceDb, job: OutboxJob): Promise<EmailMessage | null> {
+  if (!job.appointment_id || !job.previous_starts_at) return null;
+  if (Date.now() - new Date(job.created_at).getTime() > MOVED_MAX_AGE_MS) return null;
+  const { data: appt } = await db
+    .from("appointments")
+    .select("starts_at, status, lead:leads(email), customer:customers(email)")
+    .eq("id", job.appointment_id)
+    .eq("business_id", job.business_id)
+    .maybeSingle();
+  if (!appt || !["requested", "confirmed"].includes(appt.status)) return null;
+  // Schon vorbei oder inzwischen zurückverschoben: Hinweis wäre falsch.
+  if (new Date(appt.starts_at).getTime() < Date.now() || new Date(appt.starts_at).getTime() === new Date(job.previous_starts_at).getTime()) return null;
+  const email = appt.lead?.email || appt.customer?.email;
+  if (!isValidEmail(email)) return null;
+  const [{ data: business }, { data: settings }] = await Promise.all([
+    db.from("businesses").select("name, email, phone, status").eq("id", job.business_id).maybeSingle(),
+    db.from("business_settings").select("display_phone, privacy_policy_url").eq("business_id", job.business_id).maybeSingle(),
+  ]);
+  if (!business || business.status !== "active") return null;
+  return {
+    to: { email },
+    fromName: business.name,
+    replyTo: business.email ?? undefined,
+    ...appointmentMovedEmailContent({
+      businessName: business.name,
+      previous: job.previous_starts_at,
+      next: appt.starts_at,
+      phone: settings?.display_phone ?? business.phone,
+      privacyUrl: settings?.privacy_policy_url ?? null,
+    }),
+  };
 }
 
 /**

@@ -251,17 +251,23 @@ isOneToOne: false
                   ]
                 },"email_outbox": {
                   Row: {
-                    "attempts": number,"business_id": string,"created_at": string,"feedback_id": string | null,"id": string,"kind": string,"last_error": string | null,"lead_id": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"provider_message_id": string | null,"sent_at": string | null,"status": string
+                    "appointment_id": string | null,"attempts": number,"business_id": string,"created_at": string,"feedback_id": string | null,"id": string,"kind": string,"last_error": string | null,"lead_id": string | null,"locked_at": string | null,"next_attempt_at": string,"notification_id": string | null,"previous_starts_at": string | null,"provider_message_id": string | null,"sent_at": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"business_id": string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind": string,"last_error"?: string | null,"lead_id"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
+                    "appointment_id"?: string | null,"attempts"?: number,"business_id": string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind": string,"last_error"?: string | null,"lead_id"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"previous_starts_at"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
                   }
                   Update: {
-                    "attempts"?: number,"business_id"?: string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind"?: string,"last_error"?: string | null,"lead_id"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
+                    "appointment_id"?: string | null,"attempts"?: number,"business_id"?: string,"created_at"?: string,"feedback_id"?: string | null,"id"?: string,"kind"?: string,"last_error"?: string | null,"lead_id"?: string | null,"locked_at"?: string | null,"next_attempt_at"?: string,"notification_id"?: string | null,"previous_starts_at"?: string | null,"provider_message_id"?: string | null,"sent_at"?: string | null,"status"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "email_outbox_appointment_fk"
+      columns: ["business_id","appointment_id"]
+isOneToOne: false
+      referencedRelation: "appointments"
+      referencedColumns: ["business_id","id"]
+    },{
       foreignKeyName: "email_outbox_business_id_fkey"
       columns: ["business_id"]
 isOneToOne: false
@@ -860,7 +866,8 @@ isOneToOne: false
                            },
 "claim_email_outbox":
 { Args: { "p_limit"?: number }; Returns: {
-              "attempts": number,
+              "appointment_id": string | null,
+"attempts": number,
 "business_id": string,
 "created_at": string,
 "feedback_id": string | null,
@@ -871,6 +878,7 @@ isOneToOne: false
 "locked_at": string | null,
 "next_attempt_at": string,
 "notification_id": string | null,
+"previous_starts_at": string | null,
 "provider_message_id": string | null,
 "sent_at": string | null,
 "status": string

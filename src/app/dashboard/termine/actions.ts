@@ -9,6 +9,14 @@ import { fieldErrorsFrom, formToObject, trimmed, type FormState } from "@/lib/va
 import { logActivity, logError } from "@/lib/audit";
 import { STATES } from "@/lib/scheduling/holidays";
 import { addAppointmentEvent, disconnect, removeAppointmentEvent } from "@/lib/integrations/google-calendar";
+import { moveAppointment, type MoveResult } from "@/lib/scheduling/reschedule";
+import { findReplaceCandidate } from "@/lib/scheduling/replace";
+import { formatAppointmentTime } from "@/lib/email/content";
+import { emailConfigured } from "@/lib/email/send";
+import { scheduleEmailOutbox } from "@/lib/email/outbox";
+
+/** Antwort von "Termin eintragen": Bei einem offenen Termin desselben Kunden fragt das Formular nach. */
+export type AppointmentFormState = FormState & { replace?: { id: string; label: string } };
 
 const PATH = "/dashboard/termine";
 const TZ = "Europe/Berlin";
@@ -60,15 +68,74 @@ const createSchema = z.object({
     .optional()
     .transform((v) => v || null)
     .pipe(z.string().uuid().nullable()),
+  // ask: bei offenem Termin desselben Kunden nachfragen; replace: diesen Termin verschieben; add: zusätzlich eintragen.
+  mode: z.enum(["ask", "replace", "add"]).default("ask"),
+  replace_id: z
+    .string()
+    .optional()
+    .transform((v) => v || null)
+    .pipe(z.string().uuid().nullable()),
 });
 
-export async function createAppointment(_prev: FormState, formData: FormData): Promise<FormState> {
+/** Rückmeldung an den Betrieb, ob und wie der Kunde von der Verschiebung erfährt. */
+function movedMessage(result: Extract<MoveResult, { ok: true }>) {
+  if (!result.moved) return "Termin gespeichert. Die Uhrzeit ist gleich geblieben, der Kunde wird nicht benachrichtigt.";
+  const parts = [`Termin verschoben. Der alte Termin (${formatAppointmentTime(result.previousStart)}) ist entfernt.`];
+  if (result.chatPosted) parts.push("Der Kunde sieht den Hinweis im Website-Chat.");
+  if (result.customerHasEmail) {
+    parts.push(emailConfigured() ? "Er bekommt außerdem eine E-Mail." : "Der E-Mail-Versand ist noch nicht eingerichtet, deshalb geht keine E-Mail raus.");
+  } else {
+    parts.push("Zu diesem Termin ist keine E-Mail-Adresse gespeichert.");
+  }
+  if (!result.chatPosted && !(result.customerHasEmail && emailConfigured())) parts.push("Bitte informieren Sie den Kunden selbst.");
+  return parts.join(" ");
+}
+
+export async function createAppointment(_prev: AppointmentFormState, formData: FormData): Promise<AppointmentFormState> {
   const { ctx, supabase } = await appointmentCtx();
   const parsed = createSchema.safeParse(formToObject(formData));
   if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
   const d = parsed.data;
   const start = fromZonedTime(`${d.date}T${d.time}:00`, TZ);
   const end = new Date(start.getTime() + d.duration * 60_000);
+
+  if (d.mode === "replace" && d.replace_id) {
+    const result = await moveAppointment(supabase, {
+      businessId: ctx.business.id,
+      businessName: ctx.business.name,
+      userId: ctx.userId,
+      id: d.replace_id,
+      start,
+      end,
+      title: d.title,
+      location: d.location || null,
+      notes: d.notes,
+      leadId: d.lead_id,
+    });
+    if (!result.ok) return { error: result.error };
+    scheduleEmailOutbox();
+    revalidatePath(PATH);
+    return { ok: true, message: movedMessage(result) };
+  }
+
+  if (d.mode === "ask") {
+    const { data: open } = await supabase
+      .from("appointments")
+      .select("id, title, starts_at, status, lead_id, lead:leads(customer_name)")
+      .eq("business_id", ctx.business.id)
+      .in("status", ["requested", "confirmed"])
+      .gte("ends_at", new Date().toISOString())
+      .order("starts_at")
+      .limit(200);
+    const candidate = findReplaceCandidate(
+      (open ?? []).map((a) => ({ ...a, customer_name: a.lead?.customer_name ?? null })),
+      { title: d.title, leadId: d.lead_id },
+    );
+    if (candidate) {
+      const who = candidate.customer_name ?? candidate.title;
+      return { replace: { id: candidate.id, label: `${who}: ${formatAppointmentTime(candidate.starts_at)}` } };
+    }
+  }
 
   let customerId: string | null = null;
   if (d.lead_id) {
@@ -105,6 +172,34 @@ export async function createAppointment(_prev: FormState, formData: FormData): P
   await logActivity(supabase, { businessId: ctx.business.id, actorId: ctx.userId, action: "appointment.created", entityType: "appointment", entityId: data.id });
   revalidatePath(PATH);
   return { ok: true, message: "Termin eingetragen." };
+}
+
+const rescheduleSchema = z.object({
+  id: z.string().uuid(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Datum wählen"),
+  time: z.string().regex(/^\d{2}:\d{2}$/, "Uhrzeit wählen"),
+  duration: z.coerce.number().int().min(15).max(600),
+});
+
+/** "Verschieben" am Termin: gleicher Termin, neue Zeit. Der alte Zeitpunkt wird frei, der Kunde wird informiert. */
+export async function rescheduleAppointment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { ctx, supabase } = await appointmentCtx();
+  const parsed = rescheduleSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrorsFrom(parsed.error) };
+  const d = parsed.data;
+  const start = fromZonedTime(`${d.date}T${d.time}:00`, TZ);
+  const result = await moveAppointment(supabase, {
+    businessId: ctx.business.id,
+    businessName: ctx.business.name,
+    userId: ctx.userId,
+    id: d.id,
+    start,
+    end: new Date(start.getTime() + d.duration * 60_000),
+  });
+  if (!result.ok) return { error: result.error };
+  scheduleEmailOutbox();
+  revalidatePath(PATH);
+  return { ok: true, message: movedMessage(result) };
 }
 
 export async function setAppointmentStatus(formData: FormData) {

@@ -12,7 +12,7 @@ import { formatDate, formatTime, formatWeekday, TIMEZONE } from "@/lib/format";
 import { formatInTimeZone } from "date-fns-tz";
 import { setAppointmentStatus, deleteTimeOff, disconnectGoogleCalendar } from "../actions";
 import { googleCalendarConfigured } from "@/lib/integrations/google-calendar";
-import { AppointmentForm, RulesForm, TimeOffForm } from "../forms";
+import { AppointmentForm, RescheduleForm, RulesForm, TimeOffForm } from "../forms";
 import { WeekCalendar } from "@/components/dashboard/week-calendar";
 import { mondayOf, shiftDate, weekDays } from "@/lib/scheduling/week";
 import { parseOpeningHours } from "@/lib/scheduling/opening-hours";
@@ -197,6 +197,17 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
                             {a.location ? ` · ${a.location}` : ""}
                           </p>
                           {a.notes && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{a.notes}</p>}
+                          {!past && (a.status === "requested" || a.status === "confirmed") && (
+                            <details className="mt-2 text-sm">
+                              <summary className="cursor-pointer font-medium text-primary underline-offset-2 hover:underline">Verschieben</summary>
+                              <RescheduleForm
+                                id={a.id}
+                                date={formatInTimeZone(a.starts_at, TIMEZONE, "yyyy-MM-dd")}
+                                time={formatInTimeZone(a.starts_at, TIMEZONE, "HH:mm")}
+                                duration={Math.max(15, Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60_000))}
+                              />
+                            </details>
+                          )}
                         </div>
                         {!past && (
                           <div className="flex shrink-0 flex-wrap gap-2">
@@ -215,7 +226,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
           )}
           {view === "list" && (
             <p className="text-xs text-muted-foreground">
-              Hinweis: Bestätigungen und Absagen werden hier gespeichert. Eine automatische Benachrichtigung des Kunden per E-Mail/SMS ist noch nicht eingerichtet – bitte informieren Sie den Kunden selbst.
+              Hinweis: Verschieben Sie einen Termin, wird der alte Zeitpunkt frei und der Kunde informiert (per E-Mail, wenn eine Adresse gespeichert und der Versand eingerichtet ist, und im Website-Chat, wenn er dort angefragt hat). Bei Bestätigungen und Absagen informieren Sie den Kunden bitte selbst.
             </p>
           )}
         </div>
