@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { safeEqual } from "@/lib/security";
 import { logError, logSystemActivity } from "@/lib/audit";
 import { processAutoFeedback, processEmailOutbox } from "@/lib/email/outbox";
+import { cronMailbox } from "@/lib/mailbox/service";
 
 /**
  * Tägliche Bereinigung (Vercel Cron, siehe vercel.json): Chatverläufe nach Aufbewahrungsfrist,
@@ -27,10 +28,15 @@ export async function GET(request: NextRequest) {
     await logError("cron.cleanup.auto_feedback", e);
     return null;
   });
+  // Postfächer abrufen (auf Vercel Hobby nur einmal am Tag; öfter erst mit Vercel Pro) und alte Kopien löschen.
+  const mailbox = await cronMailbox().catch(async (e) => {
+    await logError("cron.cleanup.mailbox", e);
+    return null;
+  });
   await logSystemActivity({
     actorType: "system",
     action: "cron.cleanup",
-    metadata: { conversations_deleted: data ?? 0, emails_sent: email?.sent ?? 0, feedback_requests_sent: feedback?.sent ?? 0 },
+    metadata: { conversations_deleted: data ?? 0, emails_sent: email?.sent ?? 0, feedback_requests_sent: feedback?.sent ?? 0, mailboxes_synced: mailbox?.synced ?? 0, mails_purged: mailbox?.purged ?? 0 },
   });
   return NextResponse.json({ ok: true, conversations_deleted: data ?? 0 });
 }

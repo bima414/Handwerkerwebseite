@@ -15,6 +15,7 @@ export const FEATURES = {
   offers: "Angebote",
   invoices: "Rechnungen",
   integrations: "Anbindung an Ihre Software (auf Anfrage)",
+  mailbox: "Postfach mit KI-Antworten",
   priority_support: "Bevorzugter Support",
 } as const;
 
