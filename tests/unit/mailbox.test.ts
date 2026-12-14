@@ -38,7 +38,11 @@ describe("Regeln für wichtige Mails", () => {
 
   it("Firma an der Signatur erkannt (Handelsregister), nicht an einer Freemail-Adresse", () => {
     const body = "Hallo,\nanbei die Pläne.\n\nBau GmbH\nGeschäftsführer: A. Beispiel\nAmtsgericht Bielefeld HRB 12345";
-    expect(classifyByRules(mail({ fromAddress: "a.beispiel@bau-beispiel.de", body })).reasons).toContain("firma");
+    const r = classifyByRules(mail({ fromAddress: "a.beispiel@bau-beispiel.de", body }));
+    expect(r.reasons).toContain("firma");
+    // "Amtsgericht" im Impressum macht die Mail nicht zur Behördenpost.
+    expect(r.reasons).not.toContain("behoerde");
+    expect(r.category).toBe("geschaeftlich");
   });
 
   it("Privatkunde mit Freemail-Adresse ist Kunde, nicht wichtig", () => {

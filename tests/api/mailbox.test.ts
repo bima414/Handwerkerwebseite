@@ -18,7 +18,7 @@ vi.mock("server-only", () => ({}));
 process.env.INTEGRATION_ENCRYPTION_KEY = randomBytes(32).toString("base64");
 process.env.MAILBOX_ALLOW_PRIVATE_HOSTS = "true";
 
-import nodemailer from "nodemailer";
+import nodemailer, { type SendMailOptions } from "nodemailer";
 import { ImapFlow } from "imapflow";
 import { adminClient, createTenant, deleteTenant, type TestTenant } from "../helpers/supabase";
 import { connectAccount, cronMailbox, MailboxError, sendReply, syncMailbox } from "@/lib/mailbox/service";
@@ -43,7 +43,7 @@ const settings = {
   imapHost: "localhost", imapPort: 993, smtpHost: "localhost", smtpPort: 465,
 };
 
-async function deliver(mail: nodemailer.SendMailOptions) {
+async function deliver(mail: SendMailOptions) {
   const t = nodemailer.createTransport({ host: "127.0.0.1", port: 3025, secure: false, ignoreTLS: true });
   await t.sendMail({ to: INFO.user, ...mail });
   t.close();
@@ -166,7 +166,8 @@ describe.skipIf(!SERVER)("Postfach mit echtem Mailserver", () => {
     await expect(sendReply(a.businessId, m!.id, "Termin am [bitte ergänzen: Datum]", a.userId)).rejects.toThrow(/bitte ergänzen/);
 
     const { data: draft } = await adminClient().from("mail_drafts").select("body").eq("message_id", m!.id).eq("status", "offen").single();
-    const r = await sendReply(a.businessId, m!.id, draft!.body, a.userId);
+    // So schickt der Browser den Text eines Textfelds (\r\n): zählt trotzdem als unverändert freigegeben.
+    const r = await sendReply(a.businessId, m!.id, draft!.body.replace(/\n/g, "\r\n"), a.userId);
     expect(r.kiApproved).toBe(true);
 
     const received = await inbox(KUNDE);

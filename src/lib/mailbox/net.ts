@@ -37,6 +37,12 @@ function allowPrivate() {
 
 export const HOSTNAME_RE = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
 
+/** Formal gültiger Servername (lokal in Tests zusätzlich "localhost"). */
+export function validHostname(host: string) {
+  const h = host.trim().toLowerCase();
+  return HOSTNAME_RE.test(h) || (allowPrivate() && h === "localhost");
+}
+
 /** Löst den Hostnamen auf und liefert eine öffentliche IP, mit der verbunden wird. */
 export async function resolvePublicHost(host: string): Promise<string> {
   const h = host.trim().toLowerCase();

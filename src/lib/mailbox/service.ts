@@ -355,7 +355,8 @@ function replySubject(subject: string) {
  * wurde er geändert, wird der KI-Entwurf als abgelehnt und die gesendete Fassung als eigene gespeichert.
  */
 export async function sendReply(businessId: string, messageId: string, body: string, userId: string, factory: ProviderFactory = defaultFactory) {
-  const text = body.trim();
+  // Browser senden Zeilenumbrüche aus Textfeldern als \r\n: vereinheitlichen, sonst gilt ein unveränderter Entwurf als geändert.
+  const text = body.replace(/\r\n?/g, "\n").trim();
   if (!text) throw new MailboxError("Bitte eine Antwort eingeben.");
   if (FILL_IN_RE.test(text)) throw new MailboxError("Im Text steht noch eine Stelle [bitte ergänzen ...]. Bitte ausfüllen oder löschen.");
   const client = db();

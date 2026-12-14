@@ -9,7 +9,7 @@ import { logActivity, logError } from "@/lib/audit";
 import { rateLimit } from "@/lib/security";
 import { fieldErrorsFrom, type FormState } from "@/lib/validation/common";
 import { presetById } from "@/lib/mailbox/presets";
-import { HOSTNAME_RE } from "@/lib/mailbox/net";
+import { validHostname } from "@/lib/mailbox/net";
 import {
   connectAccount, disconnectAccount, MailboxError, regenerateDraft, rejectDraft, sendReply, setMessageStatus, syncMailbox,
 } from "@/lib/mailbox/service";
@@ -29,7 +29,7 @@ function errorText(e: unknown) {
   return e instanceof MailboxError ? e.message : "Das hat nicht geklappt. Bitte später erneut versuchen.";
 }
 
-const host = z.string().trim().toLowerCase().regex(HOSTNAME_RE, "Bitte einen gültigen Servernamen eintragen.");
+const host = z.string().trim().toLowerCase().refine(validHostname, "Bitte einen gültigen Servernamen eintragen.");
 
 const connectSchema = z
   .object({

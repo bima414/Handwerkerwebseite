@@ -51,6 +51,8 @@ export default defineConfig({
         VAPID_PUBLIC_KEY: "BGFJ59WQEo6AXaRZBC0KSd_NsU37tq4g9Rge_ShGBjJsv7Fn-lilp9EzsWq736VoJ8J2xKt4Tbw50RMptcHk9Oc",
         VAPID_PRIVATE_KEY: "8iibliDxsSbybx5Km6QhfAliecKc4XBHv5uBF48W3FU",
         VAPID_SUBJECT: "mailto:test@example.de",
+        // Postfach-Test gegen einen lokalen Mailserver (GreenMail im Docker-Container, siehe tests/e2e/postfach.spec.ts)
+        MAILBOX_ALLOW_PRIVATE_HOSTS: "true",
       },
     },
   ],

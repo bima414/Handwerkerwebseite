@@ -74,6 +74,7 @@ const CONTRACT_TEXT = word(
 // Firmen am Absendernamen oder an der Signatur erkennen (Rechtsformen).
 const COMPANY_FORM = /(?<![a-zäöüß])(gmbh(\s*&\s*co\.?\s*kg)?|mbh|ag|kg|ohg|ug( \(haftungsbeschränkt\))?|e\.\s?k\.|gbr|se|kgaa)(?![a-zäöüß])/i;
 const COMPANY_SIGNATURE = /(handelsregister|registergericht|hrb\s*\d|hra\s*\d|ust-?id(nr)?\.?|umsatzsteuer-?id|geschäftsführer(in)?:|amtsgericht [a-zäöüß]+)/i;
+const REGISTER_LINE = /(handelsregister|registergericht|\b(hrb|hra)\s*\d|ust-?id|steuer-?nr|sitz der gesellschaft)/i;
 const FREEMAIL = /@(gmail|googlemail|gmx|web|t-online|freenet|yahoo|outlook|hotmail|live|icloud|me|aol|posteo|mailbox|online|arcor|vodafone|1und1|ionos)\.(de|com|net)$/i;
 const NO_REPLY = /^(no-?reply|noreply|do-?not-?reply|mailer-daemon|postmaster|newsletter|news|info@.*newsletter|marketing)/i;
 
@@ -89,7 +90,9 @@ export function classifyByRules(m: MailForRules): RuleResult {
   const reasons = new Set<ImportantReason>();
   const address = m.fromAddress.trim().toLowerCase();
 
-  const authority = AUTHORITY_DOMAIN.test(address) || AUTHORITY_TEXT.test(head) || (!m.isBulk && AUTHORITY_TEXT.test(text));
+  // Impressumszeilen ("Amtsgericht Bielefeld HRB 12345") stehen in jeder Firmen-Signatur und machen keine Behördenmail.
+  const withoutRegister = text.split(/\r?\n/).filter((l) => !REGISTER_LINE.test(l)).join("\n");
+  const authority = AUTHORITY_DOMAIN.test(address) || AUTHORITY_TEXT.test(head) || (!m.isBulk && AUTHORITY_TEXT.test(withoutRegister));
   if (authority) reasons.add("behoerde");
   if (SOCIAL_DOMAIN.test(address) || SOCIAL_TEXT.test(text)) reasons.add("sozialversicherung");
 
