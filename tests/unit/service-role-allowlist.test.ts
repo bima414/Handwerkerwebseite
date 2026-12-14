@@ -36,6 +36,7 @@ const ALLOWED: Record<string, string> = {
   "src/app/admin/tarife/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/admin/fehler/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/lib/integrations/google-calendar.ts": "Verschlüsselte Google-Zugänge (integration_secrets nur für service_role), immer mit business_id-Filter",
+  "src/lib/mailbox/service.ts": "Postfach: verschlüsselte Zugangsdaten (integration_secrets) und Schreibzugriffe nur über den Server, immer mit business_id-Filter nach Rollenprüfung",
   "src/app/admin/einrichtung.ts": "Plattform-Admin nach requireAdmin(): Betrieb für Kunden einrichten, Einladungslink",
   "src/app/admin/betriebe/[id]/einrichten/page.tsx": "Plattform-Admin nach requireAdmin()",
   "src/app/(auth)/einladung/[token]/actions.ts": "Einladungslink des Inhabers, Zugriff über Token-Hash (redeem_owner_invite)",

@@ -45,6 +45,9 @@ function rowFor(table: TenantTable, ids: Record<string, string>): Record<string,
     case "business_settings": return {};
     case "subscriptions": return { plan_id: "basic" };
     case "business_members": return { role: "staff" };
+    case "mail_accounts": return { email_address: "info@b.example.test", imap_host: "imap.example.test", imap_port: 993, smtp_host: "smtp.example.test", smtp_port: 465, username: "info@b.example.test" };
+    case "mail_messages": return { account_id: ids.mail_account, uid_validity: 1, uid: 1, from_address: "amt@example.test", subject: "Bescheid für B", received_at: later(7), body_text: "Nur für B" };
+    case "mail_drafts": return { message_id: ids.mail_message, source: "ki", body: "Entwurf für B" };
     case "channel_numbers": return { channel: "phone", provider: "twilio", external_id: `+4930${Math.floor(Math.random() * 1e8)}` };
   }
 }
@@ -66,7 +69,7 @@ beforeAll(async () => {
   await admin.from("subscriptions").update({ plan_id: "premium", status: "active" }).eq("business_id", b.businessId);
 
   const ids: Record<string, string> = { user: b.userId };
-  const order: TenantTable[] = ["conversations", "offers", "invoices", "feedback"];
+  const order: TenantTable[] = ["conversations", "offers", "invoices", "feedback", "mail_accounts", "mail_messages"];
   for (const t of order) {
     const { data, error } = await admin.from(t).insert({ business_id: b.businessId, ...rowFor(t, ids) }).select("*").single();
     if (error) throw new Error(`${t}: ${error.message}`);
@@ -127,6 +130,8 @@ describe.each(TENANT_TABLES)("Mandantentrennung in %s", (table) => {
       offer: seeded.get("offers")!.id as string,
       invoice: seeded.get("invoices")!.id as string,
       feedback: seeded.get("feedback")!.id as string,
+      mail_account: seeded.get("mail_accounts")!.id as string,
+      mail_message: seeded.get("mail_messages")!.id as string,
       user: b.userId,
     };
     const extra = table === "business_members" ? { user_id: a.userId } : {};
