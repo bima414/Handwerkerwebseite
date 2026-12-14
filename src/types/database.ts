@@ -519,6 +519,102 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mail_accounts": {
+                  Row: {
+                    "business_id": string,"created_at": string,"display_name": string | null,"email_address": string,"id": string,"imap_host": string,"imap_port": number,"last_error": string | null,"last_sync_at": string | null,"last_uid": number,"provider": string,"smtp_host": string,"smtp_port": number,"status": string,"uid_validity": number | null,"updated_at": string,"username": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"display_name"?: string | null,"email_address": string,"id"?: string,"imap_host": string,"imap_port": number,"last_error"?: string | null,"last_sync_at"?: string | null,"last_uid"?: number,"provider"?: string,"smtp_host": string,"smtp_port": number,"status"?: string,"uid_validity"?: number | null,"updated_at"?: string,"username": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"display_name"?: string | null,"email_address"?: string,"id"?: string,"imap_host"?: string,"imap_port"?: number,"last_error"?: string | null,"last_sync_at"?: string | null,"last_uid"?: number,"provider"?: string,"smtp_host"?: string,"smtp_port"?: number,"status"?: string,"uid_validity"?: number | null,"updated_at"?: string,"username"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mail_accounts_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: true
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mail_drafts": {
+                  Row: {
+                    "body": string,"business_id": string,"created_at": string,"created_by": string | null,"error": string | null,"id": string,"message_id": string,"sent_at": string | null,"sent_by": string | null,"source": string,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"business_id": string,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"id"?: string,"message_id": string,"sent_at"?: string | null,"sent_by"?: string | null,"source": string,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"business_id"?: string,"created_at"?: string,"created_by"?: string | null,"error"?: string | null,"id"?: string,"message_id"?: string,"sent_at"?: string | null,"sent_by"?: string | null,"source"?: string,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mail_drafts_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mail_drafts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mail_drafts_message_id_fkey"
+      columns: ["message_id"]
+isOneToOne: false
+      referencedRelation: "mail_messages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mail_drafts_message_same_business"
+      columns: ["message_id","business_id"]
+isOneToOne: false
+      referencedRelation: "mail_messages"
+      referencedColumns: ["id","business_id"]
+    },{
+      foreignKeyName: "mail_drafts_sent_by_fkey"
+      columns: ["sent_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mail_messages": {
+                  Row: {
+                    "account_id": string,"ai_checked_at": string | null,"ai_state": string,"ai_summary": string | null,"attachment_names": (string)[],"body_text": string,"business_id": string,"category": string,"created_at": string,"from_address": string,"from_name": string | null,"id": string,"important": boolean,"important_reasons": (string)[],"is_bulk": boolean,"message_id": string | null,"received_at": string,"references_header": string | null,"reply_to": string | null,"rule_reasons": (string)[],"status": string,"subject": string,"uid": number,"uid_validity": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"ai_checked_at"?: string | null,"ai_state"?: string,"ai_summary"?: string | null,"attachment_names"?: (string)[],"body_text"?: string,"business_id": string,"category"?: string,"created_at"?: string,"from_address": string,"from_name"?: string | null,"id"?: string,"important"?: boolean,"important_reasons"?: (string)[],"is_bulk"?: boolean,"message_id"?: string | null,"received_at": string,"references_header"?: string | null,"reply_to"?: string | null,"rule_reasons"?: (string)[],"status"?: string,"subject"?: string,"uid": number,"uid_validity": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"ai_checked_at"?: string | null,"ai_state"?: string,"ai_summary"?: string | null,"attachment_names"?: (string)[],"body_text"?: string,"business_id"?: string,"category"?: string,"created_at"?: string,"from_address"?: string,"from_name"?: string | null,"id"?: string,"important"?: boolean,"important_reasons"?: (string)[],"is_bulk"?: boolean,"message_id"?: string | null,"received_at"?: string,"references_header"?: string | null,"reply_to"?: string | null,"rule_reasons"?: (string)[],"status"?: string,"subject"?: string,"uid"?: number,"uid_validity"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mail_messages_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "mail_accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mail_messages_account_same_business"
+      columns: ["account_id","business_id"]
+isOneToOne: false
+      referencedRelation: "mail_accounts"
+      referencedColumns: ["id","business_id"]
+    },{
+      foreignKeyName: "mail_messages_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"messages": {
                   Row: {
                     "author_id": string | null,"business_id": string,"content": string,"conversation_id": string,"created_at": string,"id": string,"metadata": NonNullable<Json>,"role": string

@@ -10,6 +10,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/kunden", label: "Kunden", icon: "users" },
   { href: "/dashboard/termine", label: "Termine", icon: "calendar", feature: "appointments" },
   { href: "/dashboard/nachrichten", label: "Nachrichten", icon: "messages" },
+  { href: "/dashboard/postfach", label: "Postfach", icon: "mail", feature: "mailbox" },
   { href: "/dashboard/feedback", label: "Feedback", icon: "star", feature: "feedback" },
   { href: "/dashboard/angebote", label: "Angebote", icon: "file", feature: "offers" },
   { href: "/dashboard/rechnungen", label: "Rechnungen", icon: "receipt", feature: "invoices" },
