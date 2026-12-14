@@ -2,7 +2,7 @@
 
 import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
 import { useActionState, useEffect, useRef } from "react";
-import { addTimeOff, createAppointment, updateRules } from "./actions";
+import { addTimeOff, createAppointment, rescheduleAppointment, updateRules, type AppointmentFormState } from "./actions";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
@@ -20,13 +20,14 @@ function useResetOnSuccess(state: FormState) {
 }
 
 export function AppointmentForm({ lead, defaultDuration }: { lead?: { id: string; title: string }; defaultDuration: number }) {
-  const [state, action] = useActionState<FormState, FormData>(createAppointment, {});
+  const [state, action] = useActionState<AppointmentFormState, FormData>(createAppointment, {});
   const ref = useResetOnSuccess(state);
   const e = state.fieldErrors ?? {};
   const keep = useKeepFormValues(state, ref);
   return (
     <form {...keep} action={action} className="grid gap-3">
       {lead && <input type="hidden" name="lead_id" value={lead.id} />}
+      {state.replace && <input type="hidden" name="replace_id" value={state.replace.id} />}
       <Field label="Titel" htmlFor="title" error={e.title}>
         <Input id="title" name="title" defaultValue={lead?.title ?? ""} />
       </Field>
@@ -50,7 +51,47 @@ export function AppointmentForm({ lead, defaultDuration }: { lead?: { id: string
         <Textarea id="notes" name="notes" rows={2} />
       </Field>
       <FormMessage state={state} />
-      <SubmitButton>Termin eintragen</SubmitButton>
+      {state.replace ? (
+        <div role="alert" className="grid gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">
+          <p>
+            Für diesen Kunden steht schon ein Termin im Kalender ({state.replace.label}). Soll der alte Termin durch den neuen ersetzt werden?
+            Der Kunde wird dann über die Verschiebung informiert.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton name="mode" value="replace" size="sm">Alten Termin ersetzen</SubmitButton>
+            <SubmitButton name="mode" value="add" size="sm" variant="outline">Zusätzlich eintragen</SubmitButton>
+          </div>
+        </div>
+      ) : (
+        <SubmitButton>Termin eintragen</SubmitButton>
+      )}
+    </form>
+  );
+}
+
+/** Verschieben direkt am Termin: neue Zeit wählen, alte wird frei, Kunde wird informiert. */
+export function RescheduleForm({ id, date, time, duration }: { id: string; date: string; time: string; duration: number }) {
+  const [state, action] = useActionState<FormState, FormData>(rescheduleAppointment, {});
+  const e = state.fieldErrors ?? {};
+  const keep = useKeepFormValues(state);
+  return (
+    <form {...keep} action={action} className="mt-3 grid gap-3 rounded-md border bg-muted/40 p-3">
+      <input type="hidden" name="id" value={id} />
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Neues Datum" htmlFor={`date-${id}`} error={e.date}>
+          <Input id={`date-${id}`} name="date" type="date" defaultValue={date} />
+        </Field>
+        <Field label="Uhrzeit" htmlFor={`time-${id}`} error={e.time}>
+          <Input id={`time-${id}`} name="time" type="time" step={900} defaultValue={time} />
+        </Field>
+        <Field label="Dauer (Min.)" htmlFor={`duration-${id}`} error={e.duration}>
+          <Input id={`duration-${id}`} name="duration" type="number" min={15} step={15} defaultValue={duration} />
+        </Field>
+      </div>
+      <FormMessage state={state} />
+      <SubmitButton size="sm" className="justify-self-start" pendingText="Wird verschoben …">
+        Termin verschieben
+      </SubmitButton>
     </form>
   );
 }

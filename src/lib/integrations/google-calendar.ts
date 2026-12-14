@@ -314,3 +314,20 @@ export async function removeAppointmentEvent(businessId: string, eventId: string
   const res = await api(businessId, `/calendars/primary/events/${encodeURIComponent(eventId)}`, { method: "DELETE" });
   if (!res.ok && res.status !== 404 && res.status !== 410) throw new GoogleCalendarError(`events.delete ${res.status}`);
 }
+
+/**
+ * Legt den Google-Eintrag eines verschobenen Termins auf die neue Zeit. Fehlt der Eintrag in Google
+ * (vom Betrieb gelöscht), wird er neu angelegt. Gibt die Event-ID zurück oder null ohne Schreibrechte.
+ */
+export async function moveAppointmentEvent(businessId: string, eventId: string, appointment: { id: string; starts_at: string; ends_at: string }) {
+  if (!googleCalendarConfigured()) return null;
+  const conn = await connection(businessId);
+  if (!conn?.canWrite) return null;
+  const res = await api(businessId, `/calendars/primary/events/${encodeURIComponent(eventId)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ start: { dateTime: appointment.starts_at }, end: { dateTime: appointment.ends_at }, status: "confirmed" }),
+  });
+  if (res.status === 404 || res.status === 410) return addAppointmentEvent(businessId, appointment);
+  if (!res.ok) throw new GoogleCalendarError(`events.patch ${res.status}`);
+  return eventId;
+}
