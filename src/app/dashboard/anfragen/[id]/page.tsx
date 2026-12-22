@@ -100,7 +100,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                     </a>
                   </Button>
                 )}
-                {lead.customer_id && (
+                {lead.customer_id && !ctx.demoMode && (
                   <Button asChild variant="outline" size="sm">
                     <Link href={`/dashboard/kunden/${lead.customer_id}`}>
                       <User /> Kundenakte
@@ -114,7 +114,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Gesprächsverlauf</CardTitle>
-              {lead.conversation_id && (
+              {lead.conversation_id && !ctx.demoMode && (
                 <Button asChild variant="ghost" size="sm">
                   <Link href={`/dashboard/nachrichten/${lead.conversation_id}`}>
                     <MessageSquare /> Unterhaltung öffnen
@@ -147,7 +147,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               <CardTitle>Bearbeitung</CardTitle>
             </CardHeader>
             <CardContent>
-              <LeadStatusForm id={lead.id} status={lead.status} assignedTo={lead.assigned_to} wonValueCents={lead.won_value_cents} members={memberList} />
+              <LeadStatusForm id={lead.id} status={lead.status} assignedTo={lead.assigned_to} wonValueCents={lead.won_value_cents} members={memberList} simple={ctx.demoMode} />
             </CardContent>
           </Card>
           <Card>
@@ -173,7 +173,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
                   <Badge variant={INVOICE_STATUS[i.status as keyof typeof INVOICE_STATUS].variant}>{INVOICE_STATUS[i.status as keyof typeof INVOICE_STATUS].label}</Badge>
                 </Link>
               ))}
-              {(ctx.can("offers") || ctx.can("invoices")) && (
+              {!ctx.demoMode && (ctx.can("offers") || ctx.can("invoices")) && (
                 <div className="flex flex-wrap gap-2">
                   {ctx.can("offers") && (
                     <Button asChild variant="outline" size="sm">
@@ -215,7 +215,7 @@ export default async function LeadDetailPage({ params }: { params: Promise<{ id:
               )}
             </CardContent>
           </Card>
-          {ctx.can("feedback") && (
+          {!ctx.demoMode && ctx.can("feedback") && (
             <Card>
               <CardHeader>
                 <CardTitle>Feedback</CardTitle>

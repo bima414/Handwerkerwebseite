@@ -10,6 +10,7 @@ import { formatEuro } from "@/lib/format";
 import { loadMonthlyReport } from "@/lib/report/load";
 import { currentMonth, headline, isMonthKey, monthLabel, previousMonth, shiftMonth } from "@/lib/report/monthly";
 import { cn } from "@/lib/utils";
+import { DemoReport } from "../demo-report";
 
 export const metadata: Metadata = { title: "Monatsbericht" };
 
@@ -42,7 +43,7 @@ export default async function BerichtPage({ searchParams }: { searchParams: Prom
     <div className="grid gap-6">
       <PageHeader
         title={`Monatsbericht ${monthLabel(month)}`}
-        description="Was Ihr KI-Mitarbeiter in diesem Monat für Sie erledigt hat und was daraus geworden ist."
+        description={ctx.demoMode ? "Was reinkam und was daraus geworden ist." : "Was Ihr KI-Mitarbeiter in diesem Monat für Sie erledigt hat und was daraus geworden ist."}
         actions={
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <form className="flex items-center gap-2">
@@ -70,6 +71,8 @@ export default async function BerichtPage({ searchParams }: { searchParams: Prom
         <Card>
           <CardContent className="py-6 text-sm text-muted-foreground">Der Bericht konnte nicht geladen werden. Bitte versuchen Sie es später erneut.</CardContent>
         </Card>
+      ) : ctx.demoMode ? (
+        <DemoReport report={report} />
       ) : (
         <>
           <Card className="border-primary/40 bg-primary/5">

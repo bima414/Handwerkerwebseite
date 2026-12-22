@@ -53,7 +53,7 @@ export async function sendTestPush(): Promise<PushActionResult> {
   const supabase = await createClient();
   const { data: subs } = await supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("business_id", ctx.business.id).eq("user_id", ctx.userId);
   if (!subs?.length) return { ok: false, message: "Für Ihr Konto ist noch kein Gerät angemeldet." };
-  const results = await Promise.all(subs.map((s) => sendPush(s, testPushPayload())));
+  const results = await Promise.all(subs.map((s) => sendPush(s, testPushPayload(ctx.demoMode ? "/dashboard/handy" : undefined))));
   await recordPushResults(results);
   const ok = results.filter((r) => r.ok).length;
   return ok

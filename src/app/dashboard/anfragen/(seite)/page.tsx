@@ -5,10 +5,12 @@ import { requireBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, EmptyState } from "@/components/dashboard/page-header";
 import { LeadStatusBadge } from "@/components/dashboard/status-badge";
+import { SourceBadge } from "@/components/dashboard/source-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/select";
 import { formatRelative, LEAD_STATUS, LEAD_STATUSES, SOURCE_LABEL } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Kundenanfragen" };
 
@@ -42,16 +44,32 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <PageHeader
-        title="Kundenanfragen"
-        description="Alle Anfragen aus Chat, Telefon und manueller Erfassung."
+        title={ctx.demoMode ? "Anfragen" : "Kundenanfragen"}
+        description={ctx.demoMode ? "Website-Chat, Telefon, WhatsApp und E-Mail an einer Stelle." : "Alle Anfragen aus Chat, Telefon und manueller Erfassung."}
         actions={
+          ctx.demoMode ? undefined : (
           <Button asChild>
             <Link href="/dashboard/anfragen/neu">
               <Plus /> Anfrage erfassen
             </Link>
           </Button>
+          )
         }
       />
+      {ctx.demoMode ? (
+        <nav className="mb-4 flex flex-wrap gap-2" aria-label="Kanal">
+          {["", "widget", "phone", "whatsapp", "email"].map((s) => (
+            <Link
+              key={s}
+              href={s ? `/dashboard/anfragen?quelle=${s}` : "/dashboard/anfragen"}
+              aria-current={source === s ? "page" : undefined}
+              className={cn("rounded-full border px-3 py-1.5 text-sm", source === s ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted")}
+            >
+              {s ? SOURCE_LABEL[s] : "Alle"}
+            </Link>
+          ))}
+        </nav>
+      ) : (
       <form className="mb-4 grid gap-2 sm:grid-cols-[1fr_12rem_10rem_auto]" role="search">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -78,6 +96,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           Filtern
         </Button>
       </form>
+      )}
 
       {leads?.length ? (
         <ul className="grid gap-2" data-testid="lead-list">
@@ -91,7 +110,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                   </div>
                   <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{l.concern}</p>
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                    <span>{SOURCE_LABEL[l.source]}</span>
+                    {ctx.demoMode ? <SourceBadge source={l.source} /> : <span>{SOURCE_LABEL[l.source]}</span>}
                     <span>{formatRelative(l.created_at)}</span>
                     {l.phone && (
                       <span className="flex items-center gap-1">

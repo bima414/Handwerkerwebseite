@@ -44,6 +44,10 @@ export type MonthlyReport = {
   afterHours: Bucket;
   /** Anfragen aus allen anderen Quellen (Telefon, E-Mail, manuell) zum Vergleich */
   other: Bucket;
+  /** Alle Anfragen je Quelle (widget, phone, whatsapp, email, manual) */
+  bySource: Record<string, Bucket>;
+  /** Anfragen aller Quellen außerhalb der Arbeitszeit */
+  afterHoursAllLeads: number;
 };
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
@@ -124,6 +128,8 @@ export function buildMonthlyReport(input: {
     widget: empty(),
     afterHours: empty(),
     other: empty(),
+    bySource: {},
+    afterHoursAllLeads: 0,
   };
   for (const c of input.conversations) {
     if (c.channel !== "widget") continue;
@@ -134,6 +140,8 @@ export function buildMonthlyReport(input: {
     }
   }
   for (const l of input.leads) {
+    add((r.bySource[l.source] ??= empty()), l);
+    if (isAfterHours(new Date(l.created_at), input.working)) r.afterHoursAllLeads += 1;
     if (l.source !== "widget") {
       add(r.other, l);
       continue;
@@ -157,6 +165,23 @@ export function headline(r: MonthlyReport): string {
     s += ` Daraus wurden ${auftraege(r.widget.won)}`;
     s += r.widget.revenue_cents > 0 ? ` mit ${euro.format(r.widget.revenue_cents / 100)} Umsatz.` : ".";
   }
+  return s;
+}
+
+/** Summe über alle Quellen. */
+export function allChannels(r: MonthlyReport): Bucket {
+  const a = r.widget;
+  const b = r.other;
+  return { leads: a.leads + b.leads, appointments: a.appointments + b.appointments, won: a.won + b.won, revenue_cents: a.revenue_cents + b.revenue_cents };
+}
+
+/** Kernaussage über alle Kanäle (Vorführmodus). */
+export function headlineAllChannels(r: MonthlyReport): string {
+  const total = allChannels(r);
+  const name = monthLabel(r.month);
+  if (total.leads === 0) return `Im ${name} kamen keine Anfragen.`;
+  let s = `Im ${name} ${total.leads === 1 ? "kam" : "kamen"} ${anfragen(total.leads)}, ${r.afterHoursAllLeads} davon außerhalb Ihrer Arbeitszeit.`;
+  if (total.won > 0) s += ` Daraus wurden ${auftraege(total.won)}${total.revenue_cents > 0 ? ` mit ${euro.format(total.revenue_cents / 100)} Umsatz` : ""}.`;
   return s;
 }
 

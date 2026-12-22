@@ -96,6 +96,7 @@ describe("RLS-Katalog", () => {
       where n.nspname = 'public' and p.prosecdef order by 1`);
     expect(fns).toEqual([
       { fn: "admin_create_business", anon: false, authenticated: false },
+      { fn: "admin_create_demo_business", anon: false, authenticated: false },
       { fn: "approve_business", anon: false, authenticated: false },
       { fn: "business_duplicates", anon: false, authenticated: false },
       { fn: "create_business", anon: false, authenticated: true },
@@ -104,6 +105,7 @@ describe("RLS-Katalog", () => {
       { fn: "purge_expired_conversations", anon: false, authenticated: false },
       { fn: "rate_limit_hit", anon: false, authenticated: false },
       { fn: "redeem_owner_invite", anon: false, authenticated: false },
+      { fn: "reset_demo_business", anon: false, authenticated: false },
       { fn: "start_trial", anon: false, authenticated: false },
     ]);
   });

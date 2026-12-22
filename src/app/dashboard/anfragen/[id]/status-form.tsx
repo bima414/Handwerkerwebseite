@@ -16,12 +16,15 @@ export function LeadStatusForm({
   assignedTo,
   wonValueCents,
   members,
+  simple = false,
 }: {
   id: string;
   status: string;
   assignedTo: string | null;
   wonValueCents: number | null;
   members: { id: string; name: string }[];
+  /** Vorführmodus: ohne Zuständigkeit und ohne Hinweis auf Rechnungen. */
+  simple?: boolean;
 }) {
   const [state, action] = useActionState<FormState, FormData>(updateLead, {});
   const keep = useKeepFormValues(state);
@@ -29,7 +32,8 @@ export function LeadStatusForm({
     <form {...keep} action={action} className="grid gap-4">
       <input type="hidden" name="id" value={id} />
       <Field label="Status" htmlFor="status">
-        <NativeSelect id="status" name="status" defaultValue={status}>
+        {/* key: Nach dem Speichern setzt React das Formular zurück; ohne neuen Schlüssel spränge die Auswahl auf den alten Wert. */}
+        <NativeSelect key={status} id="status" name="status" defaultValue={status}>
           {LEAD_STATUSES.map((s) => (
             <option key={s} value={s}>
               {LEAD_STATUS[s].label}
@@ -37,8 +41,11 @@ export function LeadStatusForm({
           ))}
         </NativeSelect>
       </Field>
+      {simple ? (
+        <input type="hidden" name="assigned_to" value={assignedTo ?? ""} />
+      ) : (
       <Field label="Zuständig" htmlFor="assigned_to">
-        <NativeSelect id="assigned_to" name="assigned_to" defaultValue={assignedTo ?? ""}>
+        <NativeSelect key={assignedTo ?? ""} id="assigned_to" name="assigned_to" defaultValue={assignedTo ?? ""}>
           <option value="">Niemand</option>
           {members.map((m) => (
             <option key={m.id} value={m.id}>
@@ -47,11 +54,12 @@ export function LeadStatusForm({
           ))}
         </NativeSelect>
       </Field>
+      )}
       <Field
         label="Auftragswert netto (€)"
         htmlFor="won_value"
         optional
-        hint="Nur nötig, wenn Sie die Rechnung nicht in HandwerkAI schreiben. Zählt in der Übersicht als Umsatz aus dieser Anfrage."
+        hint={simple ? "Zählt im Monatsbericht als Umsatz." : "Nur nötig, wenn Sie die Rechnung nicht in HandwerkAI schreiben. Zählt in der Übersicht als Umsatz aus dieser Anfrage."}
       >
         <Input
           id="won_value"

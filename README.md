@@ -118,7 +118,7 @@ Die Datenbank- und E2E-Tests legen eigene Test-Betriebe an und räumen sie ansch
 src/app/(marketing)    Öffentliche Website und Rechtstexte (Entwürfe)
 src/app/(auth)         Login, Registrierung, Passwort vergessen/neu
 src/app/onboarding     Einrichtung des KI-Mitarbeiters
-src/app/dashboard      Dashboard mit 11 Bereichen
+src/app/dashboard      Dashboard (12 Bereiche, im Vorführmodus 4, siehe VORFUEHRMODUS.md)
 src/app/admin          Plattform-Admin (separat geprüft)
 src/app/api            Widget-API, Stripe-Webhook, Cron
 src/lib                Auth-DAL, KI, Termine, Billing, Widget, Sicherheit

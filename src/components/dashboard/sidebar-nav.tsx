@@ -4,18 +4,25 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BarChart3, Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Star, Users, X,
+  BarChart3, Bot, CalendarDays, CreditCard, FileText, Inbox, LayoutDashboard, Loader2, Lock, Menu, MessagesSquare, Receipt, Settings, Smartphone, Star, Users, X,
 } from "lucide-react";
-import { NAV_ITEMS } from "./nav-items";
+import { DEMO_NAV_ITEMS, NAV_ITEMS } from "./nav-items";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
 const ICONS = {
   layout: LayoutDashboard, bot: Bot, inbox: Inbox, users: Users, calendar: CalendarDays, messages: MessagesSquare,
-  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard, chart: BarChart3,
+  star: Star, file: FileText, receipt: Receipt, settings: Settings, card: CreditCard, chart: BarChart3, phone: Smartphone,
 } as const;
 
-type Props = { lockedFeatures: string[]; badges: Record<string, number> };
+type Props = {
+  lockedFeatures: string[];
+  badges: Record<string, number>;
+  /** Vorführmodus: nur die vier Bereiche zeigen. */
+  demoMode?: boolean;
+  /** Schalter für den Vorführmodus (nur im Musterbetrieb). */
+  footer?: React.ReactNode;
+};
 
 /**
  * Sofortige Rückmeldung nach dem Klick, solange der Server die nächste Seite lädt:
@@ -32,11 +39,11 @@ function PendingMark() {
   );
 }
 
-function NavList({ lockedFeatures, badges, onSamePage }: Props & { onSamePage?: () => void }) {
+function NavList({ lockedFeatures, badges, demoMode, onSamePage }: Props & { onSamePage?: () => void }) {
   const pathname = usePathname();
   return (
     <nav className="grid gap-0.5" aria-label="Hauptnavigation">
-      {NAV_ITEMS.map((item) => {
+      {(demoMode ? DEMO_NAV_ITEMS : NAV_ITEMS).map((item) => {
         const Icon = ICONS[item.icon as keyof typeof ICONS];
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
         const locked = item.feature && lockedFeatures.includes(item.feature);
@@ -66,11 +73,12 @@ function NavList({ lockedFeatures, badges, onSamePage }: Props & { onSamePage?: 
 
 export function SidebarNav(props: Props) {
   return (
-    <aside className="hidden w-64 shrink-0 flex-col gap-6 bg-navy-900 px-3 py-5 lg:flex">
+    <aside className={cn("hidden w-64 shrink-0 flex-col gap-6 bg-navy-900 px-3 py-5 lg:flex", props.footer && "lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto")}>
       <div className="px-3">
         <Logo inverted href="/dashboard" />
       </div>
       <NavList {...props} />
+      {props.footer}
     </aside>
   );
 }
@@ -114,6 +122,7 @@ export function MobileNav(props: Props) {
               </button>
             </div>
             <NavList {...props} onSamePage={() => setOpen(false)} />
+            {props.footer}
           </div>
         </div>
       )}

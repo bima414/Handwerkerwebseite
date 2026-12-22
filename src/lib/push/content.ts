@@ -43,6 +43,6 @@ export function pushPayload(type: string, link: string | null) {
   };
 }
 
-export function testPushPayload() {
-  return JSON.stringify({ title: "Testnachricht von HandwerkAI", body: "Push-Benachrichtigungen funktionieren auf diesem Gerät.", url: "/dashboard/einstellungen", tag: "test" });
+export function testPushPayload(url = "/dashboard/einstellungen") {
+  return JSON.stringify({ title: "Testnachricht von HandwerkAI", body: "Push-Benachrichtigungen funktionieren auf diesem Gerät.", url, tag: "test" });
 }

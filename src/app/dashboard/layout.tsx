@@ -4,6 +4,7 @@ import { Bell, LogOut } from "lucide-react";
 import { requireBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { MobileNav, SidebarNav } from "@/components/dashboard/sidebar-nav";
+import { DemoControls } from "@/components/dashboard/demo-controls";
 import { NAV_ITEMS } from "@/components/dashboard/nav-items";
 import { Badge } from "@/components/ui/badge";
 import { trialDaysLeft, isSubscriptionUsable } from "@/lib/billing/features";
@@ -28,24 +29,32 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const days = trialDaysLeft(ctx.subscription);
   const usable = isSubscriptionUsable(ctx.subscription);
 
+  const nav = {
+    lockedFeatures: locked,
+    badges: { "/dashboard/anfragen": newLeads ?? 0 },
+    demoMode: ctx.demoMode,
+    footer: ctx.business.is_demo && ctx.role !== "staff" ? <DemoControls on={ctx.demoMode} /> : undefined,
+  };
+
   return (
     <div className="flex min-h-screen bg-muted">
       <div className="contents print:hidden">
-        <SidebarNav lockedFeatures={locked} badges={{ "/dashboard/anfragen": newLeads ?? 0 }} />
+        <SidebarNav {...nav} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 print:hidden z-30 flex h-16 items-center gap-3 border-b bg-background/95 px-4 backdrop-blur sm:px-6">
-          <MobileNav lockedFeatures={locked} badges={{ "/dashboard/anfragen": newLeads ?? 0 }} />
+          <MobileNav {...nav} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{ctx.business.name}</p>
             <p className="truncate text-xs text-muted-foreground">{ctx.fullName || ctx.email}</p>
           </div>
+          {ctx.business.is_demo && <Badge variant="outline" className="hidden sm:inline-flex">Beispieldaten</Badge>}
           {days !== null && (
             <Link href="/dashboard/abonnement" className="hidden sm:block">
               <Badge variant={days <= 3 ? "warning" : "info"}>Testphase: noch {days} {days === 1 ? "Tag" : "Tage"}</Badge>
             </Link>
           )}
-          <Link href="/dashboard/nachrichten?tab=benachrichtigungen" className="relative flex size-10 items-center justify-center rounded-md hover:bg-muted" aria-label={`Benachrichtigungen (${unread ?? 0} ungelesen)`}>
+          <Link href={ctx.demoMode ? "/dashboard/handy" : "/dashboard/nachrichten?tab=benachrichtigungen"} className="relative flex size-10 items-center justify-center rounded-md hover:bg-muted" aria-label={`Benachrichtigungen (${unread ?? 0} ungelesen)`}>
             <Bell className="size-5" />
             {!!unread && <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-highlight ring-2 ring-background" />}
           </Link>
