@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { NAV_ITEMS } from "../../src/components/dashboard/nav-items";
 import { adminClient } from "../helpers/supabase";
 import { createPlatformAdmin, deleteUser, freshCode, type TestAdmin } from "../helpers/mfa";
 
@@ -58,7 +59,7 @@ test("Admin legt den Musterbetrieb an", async ({ page }) => {
   await page.getByRole("button", { name: /Passwort speichern/ }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   // Standard: Vorführmodus aus, volles Menü
-  await expect(menu(page)).toHaveCount(12);
+  await expect(menu(page)).toHaveCount(NAV_ITEMS.length);
 });
 
 test("Vorführmodus zeigt nur vier Bereiche und lässt sich wieder ausschalten", async ({ page }) => {
@@ -96,7 +97,7 @@ test("Vorführmodus zeigt nur vier Bereiche und lässt sich wieder ausschalten",
   await shot(page, "5-monatsbericht");
 
   await page.getByRole("button", { name: "Vorführmodus beenden" }).click();
-  await expect(menu(page)).toHaveCount(12);
+  await expect(menu(page)).toHaveCount(NAV_ITEMS.length);
   // Auffrischen entfernt die Beispielanfrage aus der Vorführung wieder
   await page.getByRole("button", { name: "Beispieldaten auffrischen" }).click();
   await expect(page.getByRole("heading", { name: "Kundenanfragen" })).toBeVisible();
