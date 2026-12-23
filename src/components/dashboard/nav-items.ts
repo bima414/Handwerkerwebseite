@@ -17,3 +17,11 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/einstellungen", label: "Einstellungen", icon: "settings" },
   { href: "/dashboard/abonnement", label: "Abonnement", icon: "card" },
 ];
+
+/** Vorführmodus: vier Bereiche, jeder beantwortet eine Frage des Betriebs. */
+export const DEMO_NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard/anfragen", label: "Anfragen", icon: "inbox" },
+  { href: "/dashboard/termine", label: "Termine", icon: "calendar" },
+  { href: "/dashboard/handy", label: "Aufs Handy", icon: "phone" },
+  { href: "/dashboard/bericht", label: "Monatsbericht", icon: "chart" },
+];

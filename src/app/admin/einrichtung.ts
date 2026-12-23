@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { logError, logSystemActivity } from "@/lib/audit";
 import { serverEnv } from "@/lib/env";
 import { hashInviteToken, newInviteToken } from "@/lib/auth/invite";
+import { buildDemoData } from "@/lib/demo/data";
 import { adminSetupSchema } from "@/lib/validation/auth";
 import { onboardingSchema } from "@/lib/validation/business";
 import { fieldErrorsFrom, formToObject, type FormState } from "@/lib/validation/common";
@@ -149,4 +150,31 @@ export async function createOwnerInvite(_prev: InviteState, formData: FormData):
   if (error || !expiresAt) return { error: "Der Link konnte nicht erstellt werden." };
   revalidatePath(`/admin/betriebe/${id.data}`);
   return { ok: true, link: `${serverEnv.appUrl}/einladung/${token}`, expiresAt };
+}
+
+/** Musterbetrieb für Vorführungen: eigenes Konto ohne Passwort, erfundene Daten, Vorführmodus zunächst aus. */
+export async function createDemoBusiness(_prev: FormState, formData: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  const email = z.string().trim().toLowerCase().email("Bitte eine gültige E-Mail-Adresse eingeben.").max(320).safeParse(formData.get("email"));
+  if (!email.success) return { fieldErrors: { email: email.error.issues[0].message } };
+  const db = createServiceClient();
+  const { data: created, error: userError } = await db.auth.admin.createUser({ email: email.data, email_confirm: true, user_metadata: { full_name: "Max Muster" } });
+  if (userError || !created.user) {
+    if (userError?.code === "email_exists" || userError?.status === 422) {
+      return { fieldErrors: { email: "Für diese E-Mail-Adresse gibt es schon ein Konto." } };
+    }
+    await logError("admin.demo_create_user", userError, {});
+    return { error: "Das Konto konnte nicht angelegt werden." };
+  }
+  const { data: businessId, error } = await db.rpc("admin_create_demo_business", { p_admin: admin.id, p_owner: created.user.id });
+  if (error || !businessId) {
+    await db.auth.admin.deleteUser(created.user.id);
+    await logError("admin.demo_create_business", error, {});
+    return { error: "Der Musterbetrieb konnte nicht angelegt werden." };
+  }
+  const { error: seedError } = await db.rpc("reset_demo_business", { p_business_id: businessId, p_data: buildDemoData() });
+  // Der Betrieb steht trotzdem; die Daten lassen sich im Dashboard mit "Beispieldaten auffrischen" nachholen.
+  if (seedError) await logError("admin.demo_seed", seedError, {}, businessId);
+  revalidatePath("/admin/betriebe");
+  redirect(`/admin/betriebe/${businessId}#einrichtung`);
 }

@@ -119,7 +119,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
     <>
       <PageHeader
         title="Termine"
-        description="Alle Zeiten in deutscher Zeit (Europe/Berlin). Überschneidungen inkl. Pufferzeit verhindert die Datenbank."
+        description={ctx.demoMode ? "Terminwünsche Ihrer Kunden bestätigen Sie mit einem Klick." : "Alle Zeiten in deutscher Zeit (Europe/Berlin). Überschneidungen inkl. Pufferzeit verhindert die Datenbank."}
         actions={
           <div className="flex rounded-lg border p-0.5 text-sm">
             <Link href="/dashboard/termine" className={`rounded-md px-3 py-1 ${view === "week" ? "bg-secondary font-medium" : ""}`}>
@@ -224,7 +224,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
               </section>
             ))
           )}
-          {view === "list" && (
+          {view === "list" && !ctx.demoMode && (
             <p className="text-xs text-muted-foreground">
               Hinweis: Verschieben Sie einen Termin, wird der alte Zeitpunkt frei und der Kunde informiert (per E-Mail, wenn eine Adresse gespeichert und der Versand eingerichtet ist, und im Website-Chat, wenn er dort angefragt hat). Bei Bestätigungen und Absagen informieren Sie den Kunden bitte selbst.
             </p>
@@ -242,6 +242,9 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
             </CardContent>
           </Card>
 
+          {/* Vorführmodus: Abwesenheiten, Regeln und Google-Anbindung sind Einrichtung und bleiben ausgeblendet. */}
+          {!ctx.demoMode && (
+            <>
           <Card>
             <CardHeader>
               <CardTitle>Abwesenheiten</CardTitle>
@@ -335,6 +338,8 @@ export default async function TerminePage({ searchParams }: { searchParams: Sear
               )}
             </CardContent>
           </Card>
+            </>
+          )}
         </div>
       </div>
     </>

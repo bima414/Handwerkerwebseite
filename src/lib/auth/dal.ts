@@ -16,6 +16,8 @@ export type BusinessContext = {
   business: Tables<"businesses">;
   subscription: (Tables<"subscriptions"> & { plan: Tables<"plans"> | null }) | null;
   can: (feature: Feature) => boolean;
+  /** Vorführmodus: nur im Musterbetrieb möglich, zeigt nur vier Bereiche. */
+  demoMode: boolean;
 };
 
 export type SessionUser = { id: string; email: string; user_metadata: Record<string, unknown> };
@@ -78,6 +80,7 @@ async function loadBusinessContext(): Promise<BusinessContext | null> {
     business: business as Tables<"businesses">,
     subscription: sub,
     can: (feature: Feature) => hasFeature(sub, feature),
+    demoMode: Boolean(business.is_demo && business.demo_mode),
   };
 }
 

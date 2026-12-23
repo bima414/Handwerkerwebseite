@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { useKeepFormValues } from "@/lib/hooks/use-keep-form-values";
-import { createBusinessForCustomer, createOwnerInvite } from "./einrichtung";
+import { createBusinessForCustomer, createDemoBusiness, createOwnerInvite } from "./einrichtung";
 import { Field, FormMessage } from "@/components/forms/field";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Button } from "@/components/ui/button";
@@ -124,5 +124,21 @@ export function InviteForm({ businessId, hasInvite }: { businessId: string; hasI
         </div>
       )}
     </div>
+  );
+}
+
+export function DemoBusinessForm() {
+  const [state, action] = useActionState<FormState, FormData>(createDemoBusiness, {});
+  const keep = useKeepFormValues(state);
+  return (
+    <form {...keep} action={action} className="grid gap-4" noValidate>
+      <FormMessage state={state} />
+      <Field label="E-Mail-Adresse (Login)" htmlFor="email" error={state.fieldErrors?.email}>
+        <Input id="email" name="email" type="email" />
+      </Field>
+      <SubmitButton pendingText="Wird angelegt …" className="justify-self-start">
+        Musterbetrieb anlegen
+      </SubmitButton>
+    </form>
   );
 }
