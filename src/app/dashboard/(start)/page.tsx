@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ArrowRight, Bot, CalendarCheck, CalendarClock, Inbox, ListTodo, MessageCircle, UserPlus } from "lucide-react";
 import { requireBusiness } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,7 @@ const OPEN_STATUSES = ["new", "in_progress", "callback_required", "appointment_r
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ willkommen?: string; zeitraum?: string }> }) {
   const ctx = await requireBusiness();
+  if (ctx.demoMode) redirect("/dashboard/anfragen");
   const { willkommen, zeitraum } = await searchParams;
   const period = parsePeriod(zeitraum);
   const supabase = await createClient();

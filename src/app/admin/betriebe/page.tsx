@@ -39,6 +39,9 @@ export default async function AdminBetriebe({ searchParams }: { searchParams: Pr
           <Link href="/admin/betriebe/neu" className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
             Betrieb für Kunden einrichten
           </Link>
+          <Link href="/admin/betriebe/musterbetrieb" className="inline-flex h-9 items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted">
+            Musterbetrieb anlegen
+          </Link>
           <form className="w-full sm:w-72">
             <Input name="q" defaultValue={term} placeholder="Name suchen …" aria-label="Betrieb suchen" />
           </form>

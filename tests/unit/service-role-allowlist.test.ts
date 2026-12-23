@@ -24,6 +24,7 @@ const ALLOWED: Record<string, string> = {
   "src/app/dashboard/abonnement/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern",
   "src/app/testphase-starten/actions.ts": "Stripe-Kunden-ID für den eigenen Betrieb speichern (Karte für die Testphase)",
   "src/app/dashboard/ki-mitarbeiter/actions.ts": "ai_usage-Protokoll für den eigenen Betrieb",
+  "src/app/dashboard/vorfuehrung/actions.ts": "Vorführmodus: demo_mode und Beispieldaten, nur eigener Betrieb mit is_demo",
   "src/app/api/cron/cleanup/route.ts": "Cron, geschützt per CRON_SECRET",
   "src/lib/email/outbox.ts": "E-Mail-Warteschlange email_outbox (nur Service-Role, für Nutzer unsichtbar) und automatische Bewertungsbitten",
   "src/lib/push/send.ts": "Push-Versand an die Geräte aller Mitglieder eines Betriebs (claim_push_notifications nur für service_role)",
